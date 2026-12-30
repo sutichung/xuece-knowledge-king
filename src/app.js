@@ -1288,7 +1288,7 @@ function submitPaper() {
   const entry = paperSession.entry;
   $("paper-note").textContent = "對答案時間：開官方參考答案，逐題按「對／錯」。判完按「完成結算」，答錯的題號會自動進錯題本。";
   const openBtn = $("paper-open");
-  if (entry.answer) { openBtn.href = entry.answer; openBtn.textContent = "開啟官方參考答案（PDF）"; }
+  if (entry.answer) { openBtn.href = entry.answer; openBtn.textContent = entry.subject === "國寫" ? "開啟官方評分原則（PDF）" : "開啟官方參考答案（PDF）"; }
   else { openBtn.href = "https://www.ceec.edu.tw/xmfile?xsmsid=0J052424829869345634";
     openBtn.textContent = "這科答案連結未驗證，去大考中心歷年試題頁找"; }
   $("paper-frame").src = entry.answer || "about:blank";
