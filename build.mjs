@@ -89,12 +89,29 @@ if (out.includes('src="app.js"') || out.includes('style.css"') || out.includes("
 fs.writeFileSync("index.html", out);
 console.log("index.html", out.length, "bytes, bank", bankHash, "total questions", all.length);
 
-// Service Worker：快取首頁 + 用過的題庫/歷屆清單，離線可玩
+// Service Worker：首頁 network-first（永遠先拿新版，離線才用快取）；
+// 版號題庫/歷屆資料 cache-first（?v= 版號變了自然抓新檔）
 const ver = crypto.createHash("sha256").update(out + bankHash).digest("hex").slice(0, 10);
 fs.writeFileSync("sw.js",
 `const C="xuece-king-${ver}";
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","./index.html"])).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(res=>{const copy=res.clone();caches.open(C).then(c=>c.put(e.request,copy));return res;})))});
+self.addEventListener("fetch",e=>{
+  if(e.request.method!=="GET")return;
+  const u=new URL(e.request.url);
+  if(u.origin!==location.origin)return;
+  const isPage=e.request.mode==="navigate"||u.pathname.endsWith("/")||u.pathname.endsWith("/index.html");
+  if(isPage){
+    e.respondWith(fetch(e.request).then(res=>{
+      if(res.ok){const copy=res.clone();caches.open(C).then(c=>c.put("./index.html",copy));}
+      return res;
+    }).catch(()=>caches.match("./index.html",{ignoreSearch:true})));
+    return;
+  }
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{
+    if(res.ok){const copy=res.clone();caches.open(C).then(c=>c.put(e.request,copy));}
+    return res;
+  })));
+});
 `);
 console.log("sw cache", ver);

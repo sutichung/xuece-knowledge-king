@@ -222,4 +222,26 @@ function fakeClock() {
   ok(ids.size >= 10, "online host dealt unique questions: " + ids.size);
 }
 console.log(`pass=${pass} fail=${fail}`);
-process.exit(fail ? 1 : 0);
+
+// 載入重試：慢速網路逾時/失敗自動重試，成功為止；全失敗才丟錯
+{
+  let calls = 0;
+  const flaky = () => (++calls < 3 ? Promise.reject(new Error("timeout")) : Promise.resolve("ok"));
+  const v = await M.loadWithRetry(flaky, { retries: 3, sleep: () => Promise.resolve() });
+  ok(v === "ok" && calls === 3, "loadWithRetry retries then succeeds");
+  let calls2 = 0;
+  let threw = false;
+  try {
+    await M.loadWithRetry(() => { calls2++; return Promise.reject(new Error("load")); },
+      { retries: 3, sleep: () => Promise.resolve() });
+  } catch (e) { threw = true; }
+  ok(threw && calls2 === 4, "loadWithRetry gives up after 1+3 attempts, got " + calls2);
+  // 退避延遲有被使用
+  const waits = [];
+  let calls3 = 0;
+  await M.loadWithRetry(() => (++calls3 < 3 ? Promise.reject(new Error("x")) : Promise.resolve(1)),
+    { retries: 3, delays: [1000, 3000, 8000], sleep: (ms) => { waits.push(ms); return Promise.resolve(); } });
+  ok(JSON.stringify(waits) === "[1000,3000]", "loadWithRetry backoff delays");
+}
+console.log("loader tests done pass=" + pass + " fail=" + fail);
+if (fail) process.exit(1);

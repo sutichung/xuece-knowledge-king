@@ -299,8 +299,23 @@ function createGuestSession(opts) {
     get state() { return state; }, get lastSeq() { return lastSeq; }
   };
 }
+
+// 載入重試：慢速網路逾時/失敗自動重試，退避等待（attempt 從 0 開始）
+function loadWithRetry(attemptFn, opts) {
+  const retries = (opts && opts.retries != null) ? opts.retries : 3;
+  const delays = (opts && opts.delays) || [1000, 3000, 8000];
+  const sleep = (opts && opts.sleep) || ((ms) => new Promise((r) => setTimeout(r, ms)));
+  let attempt = 0;
+  const run = () => attemptFn(attempt).catch((err) => {
+    if (attempt >= retries) throw err;
+    const wait = delays[Math.min(attempt, delays.length - 1)];
+    attempt++;
+    return sleep(wait).then(run);
+  });
+  return run();
+}
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, createAnswerSheet, sheetSummary, mergeWrongBook };
+  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, createAnswerSheet, sheetSummary, mergeWrongBook, loadWithRetry };
 }
 
 // ---------- 瀏覽器 UI ----------
@@ -317,24 +332,53 @@ let online = null; // 線上連線狀態
 const QFILES = { "國文": "q-chinese.js", "英文": "q-english.js", "數學": "q-math.js", "社會": "q-social.js", "自然": "q-science.js" };
 const QBANK = {}; const QLOADING = {};
 let ONLINE_QUESTIONS = null;
+function loadScriptOnce(src, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return; done = true; sc.remove(); reject(new Error("timeout"));
+    }, timeoutMs || 60000);
+    sc.onload = () => { if (done) return; done = true; clearTimeout(timer); resolve(); };
+    sc.onerror = () => { if (done) return; done = true; clearTimeout(timer); sc.remove(); reject(new Error("load")); };
+    sc.src = src;
+    document.head.appendChild(sc);
+  });
+}
 function loadSubject(subject) {
   if (QBANK[subject]) return Promise.resolve(QBANK[subject]);
   if (QLOADING[subject]) return QLOADING[subject];
-  QLOADING[subject] = new Promise((resolve, reject) => {
-    const sc = document.createElement("script");
-    const timer = setTimeout(() => { delete QLOADING[subject]; sc.remove(); reject(new Error("timeout")); }, 30000);
-    sc.src = QFILES[subject] + "?v=" + (window.BANK_VERSION || "1");
-    sc.onload = () => { clearTimeout(timer); QBANK[subject] ? resolve(QBANK[subject]) : reject(new Error("empty")); };
-    sc.onerror = () => { clearTimeout(timer); delete QLOADING[subject]; reject(new Error("load")); };
-    document.head.appendChild(sc);
-  });
+  const base = QFILES[subject] + "?v=" + (window.BANK_VERSION || "1");
+  QLOADING[subject] = loadWithRetry((attempt) => {
+    if (QBANK[subject]) return Promise.resolve();
+    // 重試加 cache-busting，避開壞掉的快取/半截回應
+    const src = attempt === 0 ? base : base + "&r=" + attempt + "-" + Date.now();
+    return loadScriptOnce(src, 60000).then(() => {
+      if (!QBANK[subject]) throw new Error("empty");
+    });
+  }, { retries: 3 }).then(() => QBANK[subject])
+    .then((bank) => { delete QLOADING[subject]; refreshSeenProgress(); return bank; })
+    .catch((err) => { delete QLOADING[subject]; throw err; });
   return QLOADING[subject];
 }
-function loadAllSubjects() {
-  return Promise.all(SUBJECTS.map(loadSubject)).then(() => {
-    ONLINE_QUESTIONS = SUBJECTS.flatMap((s) => QBANK[s]);
-    return ONLINE_QUESTIONS;
-  });
+async function loadAllSubjects() {
+  // 慢速網路：一科一科依序抓，不要五科同時塞爆
+  for (const s of SUBJECTS) await loadSubject(s);
+  ONLINE_QUESTIONS = SUBJECTS.flatMap((s) => QBANK[s]);
+  return ONLINE_QUESTIONS;
+}
+// 背景預載：主畫面出現後閒置時一科一科抓，點模式時題庫多半已在快取
+let preloadStarted = false;
+function preloadBanks() {
+  if (preloadStarted) return;
+  preloadStarted = true;
+  const step = (i) => {
+    if (i >= SUBJECTS.length) return;
+    loadSubject(SUBJECTS[i]).catch(() => {}).then(() => setTimeout(() => step(i + 1), 300));
+  };
+  const kick = () => step(0);
+  if (window.requestIdleCallback) requestIdleCallback(kick, { timeout: 4000 });
+  else setTimeout(kick, 1500);
 }
 // 已練紀錄（跨場次不重複）：localStorage 存每科練過的題目 id 與輪次
 function loadSeen() {
@@ -370,7 +414,7 @@ function refreshSeenProgress() {
   const el = $("seen-progress");
   if (!el || !window.BANK_TOTALS) return;
   el.textContent = SUBJECTS.map((s) =>
-    s + "已練 " + SEEN[s].seen.length + "/" + window.BANK_TOTALS[s] +
+    s + (QBANK[s] ? "✓" : "…") + "已練 " + SEEN[s].seen.length + "/" + window.BANK_TOTALS[s] +
     (SEEN[s].cycle > 1 ? "（第" + SEEN[s].cycle + "輪）" : "")).join("・") +
     "。練過的題目不會再出現，整科練完才重新洗牌。";
 }
@@ -510,6 +554,13 @@ function renderDuelPlayers() {
   $("duel-player-1").classList.toggle("active", duel.state.turn === 1 && !duel.state.finished);
 }
 function duelBanner(text) { $("duel-banner").textContent = text; }
+let duelRetryFn = null;
+function duelLoadError(retryFn) {
+  duelRetryFn = retryFn;
+  duelBanner("題庫載入失敗（已自動重試 3 次）。檢查網路後按下面按鈕再試。");
+  const b = $("btn-duel-retry"); if (b) b.classList.remove("hidden");
+}
+function hideDuelRetry() { const b = $("btn-duel-retry"); if (b) b.classList.add("hidden"); duelRetryFn = null; }
 function duelWheelPhase(msg) {
   renderDuelPlayers();
   $("duel-wheel-wrap").classList.remove("hidden");
@@ -574,7 +625,7 @@ async function duelAsk(category, isCrown) {
   if (needSubject && !QBANK[needSubject]) {
     duelBanner("載入【" + needSubject + "】題庫中…慢速網路請稍候");
     try { await loadSubject(needSubject); } catch (e) {
-      duelBanner("題庫載入失敗，請檢查網路後離開重進對戰。"); return;
+      duelLoadError(() => duelAsk(category, isCrown)); return;
     }
   }
   if (category === "綜合" && !SUBJECTS.every((x) => QBANK[x])) {
@@ -582,11 +633,12 @@ async function duelAsk(category, isCrown) {
     const pick = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
     if (!QBANK[pick]) {
       duelBanner("載入題庫中…慢速網路請稍候");
-      try { await loadSubject(pick); } catch (e) { duelBanner("題庫載入失敗，請檢查網路後離開重進對戰。"); return; }
+      try { await loadSubject(pick); } catch (e) { duelLoadError(() => duelAsk(category, isCrown)); return; }
     }
     category = "綜合";
     duel._mixedSubject = pick;
   }
+  hideDuelRetry();
   $("duel-wheel-wrap").classList.add("hidden");
   $("duel-crown-wrap").classList.add("hidden");
   $("duel-question-wrap").classList.remove("hidden");
@@ -783,7 +835,7 @@ async function startGame() {
     if (selectedSubject === "全部") { btn.textContent = "載入題庫中…"; await loadAllSubjects(); }
     else if (!QBANK[selectedSubject]) { btn.textContent = "載入【" + selectedSubject + "】題庫中…"; await loadSubject(selectedSubject); }
   } catch (e) {
-    btn.textContent = "題庫載入失敗，檢查網路後再按一次";
+    btn.textContent = "題庫載入失敗，點我重新載入";
     return;
   }
   btn.textContent = "開始單人練習";
@@ -1170,13 +1222,10 @@ async function joinRoom() {
 let pastLoaded = false;
 function loadPastpapers() {
   if (pastLoaded) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const sc = document.createElement("script");
-    sc.src = "pastpapers.js?v=" + (window.BANK_VERSION || "1");
-    sc.onload = () => { pastLoaded = true; resolve(); };
-    sc.onerror = () => reject(new Error("load"));
-    document.head.appendChild(sc);
-  });
+  const base = "pastpapers.js?v=" + (window.BANK_VERSION || "1");
+  return loadWithRetry((attempt) =>
+    loadScriptOnce(attempt === 0 ? base : base + "&r=" + attempt + "-" + Date.now(), 60000),
+    { retries: 3 }).then(() => { pastLoaded = true; });
 }
 async function openPast() {
   show("screen-past");
@@ -1184,7 +1233,11 @@ async function openPast() {
   if (pastLoaded && box.children.length) return;
   box.innerHTML = "<p class=\"rules\">載入歷屆清單中…</p>";
   try { await loadPastpapers(); } catch (e) {
-    box.innerHTML = "<p class=\"rules\">載入失敗，請檢查網路後回主畫面再進一次。</p>"; return;
+    box.innerHTML = "<p class=\"rules\">歷屆清單載入失敗（已自動重試 3 次）。</p>";
+    const rb = document.createElement("button");
+    rb.className = "big-btn secondary"; rb.textContent = "重新載入";
+    rb.addEventListener("click", () => { pastLoaded = false; box.innerHTML = ""; openPast(); });
+    box.appendChild(rb); return;
   }
   box.innerHTML = "";
   const years = [...new Set(PASTPAPERS.map((x) => x.year))].sort((a, b) => b - a);
@@ -1401,11 +1454,18 @@ $("paper-qcount").addEventListener("change", () => {
   renderSheet();
 });
 refreshWrongCount();
+const duelRetryBtn = $("btn-duel-retry");
+if (duelRetryBtn) duelRetryBtn.addEventListener("click", () => {
+  const fn = duelRetryFn; hideDuelRetry();
+  duelBanner("重新載入題庫中…慢速網路請稍候");
+  if (fn) fn();
+});
+preloadBanks();
 $("btn-again").addEventListener("click", startGame);
 $("btn-home").addEventListener("click", () => show("screen-start"));
 refreshBest();
 // 離線快取：第二次開啟不用再下載（慢速網路也秒開）
 if (location.protocol === "https:" && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js").then((reg) => { if (reg) reg.update().catch(() => {}); }).catch(() => {});
 }
 }
