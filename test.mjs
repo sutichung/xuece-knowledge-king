@@ -51,7 +51,6 @@ for (const slug of Object.values(SLUGS)) {
 {
   const st = M.createDuelState();
   st.players[0].name = "小明"; st.players[1].name = "小華";
-  st.players.forEach(p => p.isAI = false);
   let guard = 0, handoffs = 0;
   while (!st.finished && guard++ < 500) {
     if (st.phase === "spin") M.duelSpin(st, Math.random);
