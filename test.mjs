@@ -2,8 +2,8 @@
 import { createRequire } from "module";
 import fs from "fs";
 const require = createRequire(import.meta.url);
-const M = require("./app.js");
-const QUESTIONS = eval(fs.readFileSync(new URL("./questions.js", import.meta.url), "utf8") + ";QUESTIONS");
+const M = require("./src/app.js");
+const QUESTIONS = eval(fs.readFileSync(new URL("./src/questions.js", import.meta.url), "utf8") + ";QUESTIONS");
 let pass = 0, fail = 0;
 const ok = (cond, name) => { cond ? pass++ : (fail++, console.error("FAIL:", name)); };
 
