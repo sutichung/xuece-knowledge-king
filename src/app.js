@@ -79,6 +79,39 @@ function duelAnswer(state, correct) {
   return ev;
 }
 // AI 選答案：accuracy 機率選對，否則隨機選一個錯的（回傳顯示順序的 index）
+// 考前衝刺排序：高頻優先，basic 先於 core 先於 hard（同級保持原順序）
+function sprintSort(questions) {
+  const rank = { basic: 0, core: 1, hard: 2 };
+  return questions.map((q, i) => ({ q, i })).sort((a, b) => {
+    const hf = (b.q.hf ? 1 : 0) - (a.q.hf ? 1 : 0);
+    if (hf) return hf;
+    const d = (rank[a.q.diff] ?? 1) - (rank[b.q.diff] ?? 1);
+    return d || a.i - b.i;
+  }).map((x) => x.q);
+}
+// 歷屆整卷劃卡：marks[i] = 選的選項(0-4)或-1；judged[i] = true答對/false答錯/null未判
+function createAnswerSheet(n) {
+  return { n, marks: Array(n).fill(-1), judged: Array(n).fill(null) };
+}
+function sheetSummary(sheet) {
+  let right = 0, wrong = 0, blank = 0; const wrongNums = [];
+  sheet.judged.forEach((j, i) => {
+    if (j === true) right++;
+    else if (j === false) { wrong++; wrongNums.push(i + 1); }
+    else blank++;
+  });
+  return { right, wrong, blank, wrongNums,
+    rate: right + wrong ? Math.round(right / (right + wrong) * 100) : 0 };
+}
+function mergeWrongBook(book, entry) {
+  const key = entry.type === "paper"
+    ? "paper:" + entry.year + ":" + entry.subject + ":" + entry.qnum
+    : "bank:" + entry.q;
+  const out = book.filter((e) => (e.type === "paper"
+    ? "paper:" + e.year + ":" + e.subject + ":" + e.qnum : "bank:" + e.q) !== key);
+  out.unshift(entry);
+  return out.slice(0, 300);
+}
 function aiPickIndex(order, accuracy, rng) {
   const correctIdx = order.findIndex((o) => o.correct);
   if (rng() < accuracy) return correctIdx;
@@ -228,7 +261,7 @@ function createGuestSession(opts) {
   };
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, aiPickIndex, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession };
+  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, aiPickIndex, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createAnswerSheet, sheetSummary, mergeWrongBook };
 }
 
 // ---------- 瀏覽器 UI ----------
@@ -241,6 +274,32 @@ let selectedMode = "classic";
 let game = null;   // 單人模式
 let duel = null;   // 對戰模式（ai/local/online）
 let online = null; // 線上連線狀態
+// 題庫分科懶載入：第一次需要哪科才抓哪科（慢速網路首載輕量），之後走快取
+const QFILES = { "國文": "q-chinese.js", "英文": "q-english.js", "數學": "q-math.js", "社會": "q-social.js", "自然": "q-science.js" };
+const QBANK = {}; const QLOADING = {};
+let ONLINE_QUESTIONS = null;
+function loadSubject(subject) {
+  if (QBANK[subject]) return Promise.resolve(QBANK[subject]);
+  if (QLOADING[subject]) return QLOADING[subject];
+  QLOADING[subject] = new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    const timer = setTimeout(() => { delete QLOADING[subject]; sc.remove(); reject(new Error("timeout")); }, 30000);
+    sc.src = QFILES[subject] + "?v=" + (window.BANK_VERSION || "1");
+    sc.onload = () => { clearTimeout(timer); QBANK[subject] ? resolve(QBANK[subject]) : reject(new Error("empty")); };
+    sc.onerror = () => { clearTimeout(timer); delete QLOADING[subject]; reject(new Error("load")); };
+    document.head.appendChild(sc);
+  });
+  return QLOADING[subject];
+}
+function loadAllSubjects() {
+  return Promise.all(SUBJECTS.map(loadSubject)).then(() => {
+    ONLINE_QUESTIONS = SUBJECTS.flatMap((s) => QBANK[s]);
+    return ONLINE_QUESTIONS;
+  });
+}
+function diffLabel(q) {
+  return ({ basic: "基礎", core: "核心", hard: "進階" }[q.diff] || "核心") + (q.hf ? "・高頻" : "");
+}
 
 function shuffle(arr) {
   const a = arr.slice();
@@ -251,7 +310,7 @@ function shuffle(arr) {
   return a;
 }
 function show(screenId) {
-  ["screen-start", "screen-duel", "screen-duel-result", "screen-quiz", "screen-result"]
+  ["screen-start", "screen-duel", "screen-duel-result", "screen-quiz", "screen-result", "screen-past", "screen-paper", "screen-wrong"]
     .forEach((id) => $(id).classList.toggle("hidden", id !== screenId));
   window.scrollTo(0, 0);
 }
@@ -447,15 +506,33 @@ function duelCrownChoosePhase(prefix) {
   }
 }
 function drawDuelQuestion(category) {
-  let pool = category === "綜合" ? QUESTIONS.slice() : QUESTIONS.filter((q) => q.subject === category);
+  const subject = category === "綜合" ? (duel._mixedSubject || SUBJECTS.find((x) => QBANK[x])) : category;
+  let pool = QBANK[subject].slice();
   let fresh = pool.filter((q) => !duel.used.has(q));
   if (!fresh.length) { pool.forEach((q) => duel.used.delete(q)); fresh = pool; }
   const q = fresh[Math.floor(Math.random() * fresh.length)];
   duel.used.add(q);
   return q;
 }
-function duelAsk(category, isCrown) {
+async function duelAsk(category, isCrown) {
   renderDuelPlayers();
+  const needSubject = category === "綜合" ? null : category;
+  if (needSubject && !QBANK[needSubject]) {
+    duelBanner("載入【" + needSubject + "】題庫中…慢速網路請稍候");
+    try { await loadSubject(needSubject); } catch (e) {
+      duelBanner("題庫載入失敗，請檢查網路後離開重進對戰。"); return;
+    }
+  }
+  if (category === "綜合" && !SUBJECTS.every((x) => QBANK[x])) {
+    // 綜合只載入隨機一科，不必全抓
+    const pick = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
+    if (!QBANK[pick]) {
+      duelBanner("載入題庫中…慢速網路請稍候");
+      try { await loadSubject(pick); } catch (e) { duelBanner("題庫載入失敗，請檢查網路後離開重進對戰。"); return; }
+    }
+    category = "綜合";
+    duel._mixedSubject = pick;
+  }
   $("duel-wheel-wrap").classList.add("hidden");
   $("duel-crown-wrap").classList.add("hidden");
   $("duel-question-wrap").classList.remove("hidden");
@@ -467,7 +544,7 @@ function duelAsk(category, isCrown) {
     ? playerLabel(duel.state.turn) + "的王冠挑戰：" + category + "！"
     : playerLabel(duel.state.turn) + "抽到【" + category + "】" + (isAI ? "，思考中…" : ""));
   const tag = $("duel-subject");
-  tag.textContent = (isCrown ? "王冠挑戰・" : "") + q.subject + "・" + q.scope;
+  tag.textContent = (isCrown ? "王冠挑戰・" : "") + q.subject + "・" + q.unit + "・" + diffLabel(q);
   tag.style.background = CAT_COLORS[category];
   $("duel-question").textContent = q.q;
   $("duel-feedback").className = "feedback hidden";
@@ -570,6 +647,41 @@ function duelResult() {
   show("screen-duel-result");
 }
 
+// ---------- 錯題本 ----------
+function loadWrongBook() {
+  try { return JSON.parse(localStorage.getItem("xuece-king-wrongbook") || "[]"); } catch (e) { return []; }
+}
+function saveWrongBook(book) {
+  localStorage.setItem("xuece-king-wrongbook", JSON.stringify(book));
+  refreshWrongCount();
+}
+function addWrong(entry) { saveWrongBook(mergeWrongBook(loadWrongBook(), entry)); }
+function refreshWrongCount() {
+  const el = $("wrong-count");
+  if (el) el.textContent = "目前錯題 " + loadWrongBook().length + " 筆（單人練習答錯＋歷屆整卷答錯都會自動收進來）";
+}
+function openWrongBook() {
+  show("screen-wrong");
+  const book = loadWrongBook();
+  const box = $("wrong-list"); box.innerHTML = "";
+  if (!book.length) box.innerHTML = "<p class=\"rules\">還沒有錯題。去單人練習或歷屆整卷挑戰，答錯的會自動收進來。</p>";
+  book.forEach((e) => {
+    const div = document.createElement("div"); div.className = "review-item";
+    if (e.type === "paper") {
+      div.innerHTML = "<div class=\"rq\"></div><div class=\"re\">歷屆整卷答錯，回去對官方答案看解析，再重做一次。</div>";
+      div.children[0].textContent = e.year + " 學測・" + e.subject + "・第 " + e.qnum + " 題";
+    } else {
+      const rq = document.createElement("div"); rq.className = "rq";
+      rq.textContent = "【" + e.subject + "・" + e.unit + "】" + e.q;
+      const ra = document.createElement("div"); ra.className = "ra";
+      ra.textContent = "正解：" + e.options[e.answer];
+      const re = document.createElement("div"); re.className = "re"; re.textContent = e.explain;
+      div.append(rq, ra, re);
+    }
+    box.appendChild(div);
+  });
+}
+
 // ---------- 單人練習（沿用原玩法） ----------
 function bestKey() { return "xuece-king-best-" + selectedMode + "-" + selectedSubject; }
 function refreshBest() {
@@ -594,13 +706,35 @@ document.querySelectorAll("#mode-list .mode").forEach((btn) => {
 });
 function buildPool() {
   const pool = selectedSubject === "全部"
-    ? QUESTIONS.slice()
-    : QUESTIONS.filter((q) => q.subject === selectedSubject);
+    ? SUBJECTS.flatMap((s) => QBANK[s] || [])
+    : (QBANK[selectedSubject] || []).slice();
+  if (selectedMode === "sprint") {
+    // 考前衝刺：高頻 basic/core 優先，同級內洗牌
+    const grouped = sprintSort(pool);
+    const out = [];
+    let i = 0;
+    while (i < grouped.length) {
+      let j = i;
+      while (j < grouped.length && grouped[j].hf === grouped[i].hf && grouped[j].diff === grouped[i].diff) j++;
+      out.push(...shuffle(grouped.slice(i, j))); i = j;
+    }
+    return out;
+  }
   return shuffle(pool);
 }
-function startGame() {
+async function startGame() {
+  const btn = $("btn-start");
+  try {
+    if (selectedSubject === "全部") { btn.textContent = "載入題庫中…"; await loadAllSubjects(); }
+    else if (!QBANK[selectedSubject]) { btn.textContent = "載入【" + selectedSubject + "】題庫中…"; await loadSubject(selectedSubject); }
+  } catch (e) {
+    btn.textContent = "題庫載入失敗，檢查網路後再按一次";
+    return;
+  }
+  btn.textContent = "開始單人練習";
   let pool = buildPool();
   if (selectedMode === "classic") pool = pool.slice(0, 10);
+  if (selectedMode === "sprint") pool = pool.slice(0, 20);
   game = {
     pool, index: 0, score: 0, correct: 0, answered: 0,
     streak: 0, bestStreak: 0, wrong: [], bySubject: {},
@@ -623,12 +757,12 @@ function nextQuestion() {
   const q = game.pool[game.index];
   game.currentOrder = shuffle(q.options.map((text, i) => ({ text, correct: i === q.answer })));
   $("quiz-progress").textContent =
-    selectedMode === "classic" ? "第 " + (game.index + 1) + " / " + game.pool.length + " 題"
+    (selectedMode === "classic" || selectedMode === "sprint") ? "第 " + (game.index + 1) + " / " + game.pool.length + " 題"
     : "已答 " + game.answered + " 題";
   $("quiz-streak").textContent = game.streak >= 2 ? "連勝 " + game.streak : "";
   $("quiz-score").textContent = game.score + " 分";
   const tag = $("quiz-subject");
-  tag.textContent = q.subject + "・" + q.scope;
+  tag.textContent = q.subject + "・" + q.unit + "・" + diffLabel(q);
   tag.style.background = CAT_COLORS[q.subject];
   $("quiz-question").textContent = q.q;
   $("quiz-feedback").className = "feedback hidden";
@@ -682,6 +816,8 @@ function answer(picked) {
   } else {
     game.streak = 0;
     game.wrong.push({ q, pickedText: picked >= 0 ? game.currentOrder[picked].text : "（逾時未答）" });
+    addWrong({ type: "bank", subject: q.subject, unit: q.unit, q: q.q,
+      options: q.options, answer: q.answer, explain: q.explain, ts: Date.now() });
     fb.className = "feedback bad";
     fb.textContent = (picked < 0 ? "時間到！" : "答錯了。") +
       "正確答案：" + q.options[q.answer] + "。" + q.explain;
@@ -732,7 +868,7 @@ function endGame() {
   addRow($("result-stats"), "答對題數", game.correct + " / " + game.answered);
   addRow($("result-stats"), "最高連勝", game.bestStreak + " 連勝");
   addRow($("result-stats"), "科目", selectedSubject);
-  addRow($("result-stats"), "模式", { classic: "經典 10 題", timed: "限時挑戰", streak: "連勝模式" }[selectedMode]);
+  addRow($("result-stats"), "模式", { classic: "經典 10 題", timed: "限時挑戰", streak: "連勝模式", sprint: "考前衝刺 20 題" }[selectedMode]);
   if (isRecord && game.score > 0) addRow($("result-stats"), "新紀錄", "打破自己的最高分！");
   $("result-subjects").innerHTML = "";
   SUBJECTS.forEach((s) => {
@@ -834,12 +970,12 @@ function renderOnlineState(snap) {
       box.appendChild(btn);
     });
   } else if (snap.phaseUI === "question" || snap.phaseUI === "feedback") {
-    const q = QUESTIONS[snap.question.id];
+    const q = ONLINE_QUESTIONS[snap.question.id];
     const isCrown = snap.question.isCrown;
     duelBanner(isCrown ? turnName + " 的王冠挑戰：" + snap.question.category + "！"
                        : turnName + " 抽到【" + snap.question.category + "】" + (mine ? "" : "，等他作答…"));
     const tag = $("duel-subject");
-    tag.textContent = (isCrown ? "王冠挑戰・" : "") + q.subject + "・" + q.scope;
+    tag.textContent = (isCrown ? "王冠挑戰・" : "") + q.subject + "・" + q.unit + "・" + diffLabel(q);
     tag.style.background = CAT_COLORS[snap.question.category];
     $("duel-question").textContent = q.q;
     const box = $("duel-options");
@@ -898,7 +1034,7 @@ function loadPeer() {
   return peerLoadPromise;
 }
 async function createRoom() {
-  try { await loadPeer(); } catch (e) {
+  try { onlineStatus("載入題庫中…"); await loadAllSubjects(); await loadPeer(); } catch (e) {
     onlineStatus("連線元件載入失敗（網路太慢或中斷），請檢查網路後再按一次建立房間。");
     return;
   }
@@ -919,7 +1055,7 @@ async function createRoom() {
       if (online.conn) { conn.close(); return; } // 一房只收一位客人
       online.conn = conn;
       online.host = createOnlineHost({
-        hostName: name, questions: QUESTIONS,
+        hostName: name, questions: ONLINE_QUESTIONS,
         send: (msg) => { if (conn.open) conn.send(msg); },
         onState: renderOnlineState
       });
@@ -941,8 +1077,8 @@ async function createRoom() {
 async function joinRoom() {
   const code = $("join-code").value.trim().toUpperCase();
   if (code.length !== 6) { onlineStatus("房號是 6 碼，請確認後再加入。"); return; }
-  try { await loadPeer(); } catch (e) {
-    onlineStatus("連線元件載入失敗（網路太慢或中斷），請檢查網路後再按一次加入房間。");
+  try { onlineStatus("載入題庫中…"); await loadAllSubjects(); await loadPeer(); } catch (e) {
+    onlineStatus("題庫或連線元件載入失敗（網路太慢或中斷），請檢查網路後再按一次加入房間。");
     return;
   }
   cleanupOnline();
@@ -969,6 +1105,150 @@ async function joinRoom() {
     if (err && err.type === "peer-unavailable") onlineStatus("找不到這個房間，請確認房號，或請朋友重新建立房間。");
     else onlineStatus("連線失敗（" + (err && err.type ? err.type : "網路錯誤") + "），請檢查網路再試一次。");
   });
+}
+
+// ---------- 歷屆專區（整份官方試題，連結大考中心 PDF，點了才載入） ----------
+let pastLoaded = false;
+function loadPastpapers() {
+  if (pastLoaded) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    sc.src = "pastpapers.js?v=" + (window.BANK_VERSION || "1");
+    sc.onload = () => { pastLoaded = true; resolve(); };
+    sc.onerror = () => reject(new Error("load"));
+    document.head.appendChild(sc);
+  });
+}
+async function openPast() {
+  show("screen-past");
+  const box = $("past-list");
+  if (pastLoaded && box.children.length) return;
+  box.innerHTML = "<p class=\"rules\">載入歷屆清單中…</p>";
+  try { await loadPastpapers(); } catch (e) {
+    box.innerHTML = "<p class=\"rules\">載入失敗，請檢查網路後回主畫面再進一次。</p>"; return;
+  }
+  box.innerHTML = "";
+  const years = [...new Set(PASTPAPERS.map((x) => x.year))].sort((a, b) => b - a);
+  years.forEach((year) => {
+    const h = document.createElement("h2");
+    h.textContent = year + " 學年度學測" + (year >= 111 ? "（新制，跟你考的一樣）" : "（舊制，題型範圍不同，練基本功）");
+    box.appendChild(h);
+    PASTPAPERS.filter((x) => x.year === year).forEach((x) => {
+      const row = document.createElement("div"); row.className = "past-row";
+      const name = document.createElement("span"); name.textContent = x.subject; row.appendChild(name);
+      const play = document.createElement("button");
+      play.className = "past-link"; play.textContent = "整卷挑戰";
+      play.addEventListener("click", () => startPaperSession(x));
+      const drill = document.createElement("button");
+      drill.className = "past-link"; drill.textContent = "考點練習";
+      drill.addEventListener("click", () => startDrill(x.subject));
+      row.append(play, drill);
+      box.appendChild(row);
+    });
+  });
+}
+const DRILL_MAP = { "國綜": "國文", "國文（選擇題）": "國文", "國寫": "國文", "英文": "英文",
+  "數學A": "數學", "數學（舊制）": "數學", "社會": "社會", "自然": "自然" };
+function startDrill(paperSubject) {
+  selectedSubject = DRILL_MAP[paperSubject] || "全部";
+  selectedMode = "sprint";
+  document.querySelectorAll("#subject-chips .chip").forEach((b) =>
+    b.classList.toggle("selected", b.dataset.subject === selectedSubject));
+  document.querySelectorAll("#mode-list .mode").forEach((b) =>
+    b.classList.toggle("selected", b.dataset.mode === "sprint"));
+  startGame();
+}
+// 整卷模式：計時＋劃卡＋對答案自判＋錯題入本（試題內容只開官方 PDF，不複製進系統）
+const PAPER_MINUTES = { "國綜": 90, "國文（選擇題）": 80, "國寫": 90, "英文": 100,
+  "數學A": 100, "數學（舊制）": 100, "社會": 110, "自然": 110 };
+const PAPER_DEFAULT_Q = { "國綜": 36, "國文（選擇題）": 42, "國寫": 2, "英文": 56,
+  "數學A": 20, "數學（舊制）": 20, "社會": 65, "自然": 56 };
+let paperSession = null;
+function startPaperSession(entry) {
+  paperSession = { entry, sheet: createAnswerSheet(PAPER_DEFAULT_Q[entry.subject] || 40),
+    phase: "answering", deadline: Date.now() + (PAPER_MINUTES[entry.subject] || 100) * 60000, timer: null };
+  show("screen-paper");
+  $("paper-title").textContent = entry.year + " 學測・" + entry.subject + "・整卷挑戰";
+  $("paper-note").textContent = "官方考試時間 " + (PAPER_MINUTES[entry.subject] || 100) +
+    " 分鐘。先開整份試題（官方 PDF，檔案較大，慢速網路要等），邊寫邊在下面劃卡；寫完按「交卷對答案」。";
+  const openBtn = $("paper-open");
+  if (entry.paper) { openBtn.href = entry.paper; openBtn.textContent = "開啟整份試題（官方 PDF）"; }
+  else { openBtn.href = "https://www.ceec.edu.tw/xmfile?xsmsid=0J052424829869345634";
+    openBtn.textContent = "這科試題連結未驗證，去大考中心歷年試題頁找"; }
+  $("paper-frame").src = entry.paper || "about:blank";
+  $("paper-qcount").value = paperSession.sheet.n;
+  $("paper-result").classList.add("hidden");
+  $("btn-paper-submit").classList.remove("hidden");
+  renderSheet();
+  clearInterval(paperSession.timer);
+  const tick = () => {
+    const remain = Math.max(0, paperSession.deadline - Date.now());
+    const m = Math.floor(remain / 60000), sec = Math.floor(remain % 60000 / 1000);
+    $("paper-timer").textContent = "剩餘時間 " + m + ":" + String(sec).padStart(2, "0") +
+      (remain === 0 ? "（時間到，請交卷）" : "");
+    if (remain === 0) clearInterval(paperSession.timer);
+  };
+  tick(); paperSession.timer = setInterval(tick, 1000);
+}
+function renderSheet() {
+  const box = $("paper-sheet"); box.innerHTML = "";
+  const judging = paperSession.phase === "judging";
+  paperSession.sheet.marks.forEach((mark, i) => {
+    const row = document.createElement("div"); row.className = "sheet-row";
+    const num = document.createElement("span"); num.className = "sheet-num"; num.textContent = i + 1;
+    row.appendChild(num);
+    ["A", "B", "C", "D", "E"].forEach((letter, oi) => {
+      const b = document.createElement("button");
+      b.className = "sheet-opt" + (mark === oi ? " marked" : "");
+      b.textContent = letter;
+      b.disabled = judging;
+      b.addEventListener("click", () => {
+        paperSession.sheet.marks[i] = mark === oi ? -1 : oi; renderSheet();
+      });
+      row.appendChild(b);
+    });
+    if (judging) {
+      const judged = paperSession.sheet.judged[i];
+      const okBtn = document.createElement("button");
+      okBtn.className = "sheet-judge" + (judged === true ? " right" : "");
+      okBtn.textContent = "對";
+      okBtn.addEventListener("click", () => { paperSession.sheet.judged[i] = judged === true ? null : true; renderSheet(); });
+      const noBtn = document.createElement("button");
+      noBtn.className = "sheet-judge" + (judged === false ? " wrong" : "");
+      noBtn.textContent = "錯";
+      noBtn.addEventListener("click", () => { paperSession.sheet.judged[i] = judged === false ? null : false; renderSheet(); });
+      row.append(okBtn, noBtn);
+    }
+    box.appendChild(row);
+  });
+}
+function submitPaper() {
+  if (!paperSession) return;
+  clearInterval(paperSession.timer);
+  paperSession.phase = "judging";
+  const entry = paperSession.entry;
+  $("paper-note").textContent = "對答案時間：開官方參考答案，逐題按「對／錯」。判完按「完成結算」，答錯的題號會自動進錯題本。";
+  const openBtn = $("paper-open");
+  if (entry.answer) { openBtn.href = entry.answer; openBtn.textContent = "開啟官方參考答案（PDF）"; }
+  else { openBtn.href = "https://www.ceec.edu.tw/xmfile?xsmsid=0J052424829869345634";
+    openBtn.textContent = "這科答案連結未驗證，去大考中心歷年試題頁找"; }
+  $("paper-frame").src = entry.answer || "about:blank";
+  $("btn-paper-submit").classList.add("hidden");
+  $("btn-paper-finish").classList.remove("hidden");
+  renderSheet();
+}
+function finishPaper() {
+  if (!paperSession) return;
+  const sum = sheetSummary(paperSession.sheet);
+  const entry = paperSession.entry;
+  sum.wrongNums.forEach((qnum) => addWrong({ type: "paper", year: entry.year,
+    subject: entry.subject, qnum, ts: Date.now() }));
+  const res = $("paper-result");
+  res.classList.remove("hidden");
+  res.textContent = entry.year + " " + entry.subject + " 結算：答對 " + sum.right +
+    " 題、答錯 " + sum.wrong + " 題、未判 " + sum.blank + " 題，正確率 " + sum.rate + "%。" +
+    (sum.wrongNums.length ? "錯題題號：" + sum.wrongNums.join("、") + "，已收進錯題本。" : "全對，太強了！");
+  $("btn-paper-finish").classList.add("hidden");
 }
 
 // ---------- 初始化 ----------
@@ -1031,6 +1311,36 @@ if (roomParam) {
   $("btn-join-room").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 $("btn-start").addEventListener("click", startGame);
+$("btn-past").addEventListener("click", openPast);
+$("btn-past-home").addEventListener("click", () => show("screen-start"));
+$("btn-wrong").addEventListener("click", openWrongBook);
+$("btn-wrong-home").addEventListener("click", () => show("screen-start"));
+$("btn-wrong-clear").addEventListener("click", () => { saveWrongBook([]); openWrongBook(); });
+$("btn-wrong-sprint").addEventListener("click", () => {
+  const wrongQs = loadWrongBook().filter((e) => e.type === "bank");
+  if (!wrongQs.length) { alert("錯題本裡還沒有可重練的題目，先去練習或整卷挑戰。"); return; }
+  selectedMode = "sprint"; selectedSubject = "全部";
+  game = { pool: wrongQs.slice(0, 20), index: 0, score: 0, correct: 0, answered: 0,
+    streak: 0, bestStreak: 0, wrong: [], bySubject: {}, timer: null, deadline: 0,
+    locked: false, totalDeadline: 0 };
+  SUBJECTS.forEach((x) => (game.bySubject[x] = { right: 0, total: 0 }));
+  show("screen-quiz"); nextQuestion();
+});
+$("btn-paper-home").addEventListener("click", () => {
+  if (paperSession) clearInterval(paperSession.timer);
+  show("screen-past");
+});
+$("btn-paper-submit").addEventListener("click", submitPaper);
+$("btn-paper-finish").addEventListener("click", finishPaper);
+$("paper-qcount").addEventListener("change", () => {
+  if (!paperSession || paperSession.phase !== "answering") return;
+  const n = Math.max(1, Math.min(100, Number($("paper-qcount").value) || 40));
+  const old = paperSession.sheet;
+  paperSession.sheet = createAnswerSheet(n);
+  for (let i = 0; i < Math.min(n, old.n); i++) paperSession.sheet.marks[i] = old.marks[i];
+  renderSheet();
+});
+refreshWrongCount();
 $("btn-again").addEventListener("click", startGame);
 $("btn-home").addEventListener("click", () => show("screen-start"));
 refreshBest();

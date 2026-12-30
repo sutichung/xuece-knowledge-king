@@ -82,12 +82,26 @@
           <span class="mode-name">限時挑戰</span>
           <span class="mode-desc">60 秒內答越多越好</span>
         </button>
+        <button class="mode" data-mode="sprint">
+          <span class="mode-name">考前衝刺 20 題</span>
+          <span class="mode-desc">高頻考點優先，基礎→核心，先拿基本分</span>
+        </button>
         <button class="mode" data-mode="streak">
           <span class="mode-name">連勝模式</span>
           <span class="mode-desc">每題 20 秒，答錯或逾時就結束</span>
         </button>
       </div>
       <button id="btn-start" class="big-btn secondary">開始單人練習</button>
+    </div>
+    <div class="solo-box">
+      <h2>歷屆挑戰（108–115 整份試題）</h2>
+      <p class="rules">108–115 學測整份官方試題＋參考答案整合進遊戲：整卷計時劃卡、交卷對答案、錯題自動入本；111 年起新制跟你考的一樣，108–110 舊制練基本功。PDF 點了才載入（慢速網路請稍等）。</p>
+      <button id="btn-past" class="big-btn secondary">開始歷屆挑戰</button>
+    </div>
+    <div class="solo-box">
+      <h2>錯題本</h2>
+      <p id="wrong-count" class="rules"></p>
+      <button id="btn-wrong" class="big-btn secondary">打開錯題本複習</button>
     </div>
     <p class="hint">手機可加入主畫面，像 App 一樣玩</p>
   </section>
@@ -198,8 +212,42 @@
     <button id="btn-again" class="big-btn">再玩一次</button>
     <button id="btn-home" class="big-btn secondary">換科目／模式</button>
   </section>
+  <!-- 歷屆挑戰 -->
+  <section id="screen-past" class="screen hidden">
+    <h1>歷屆挑戰</h1>
+    <p class="subtitle">選年份科目：「整卷挑戰」計時劃卡寫整份官方試題，「考點練習」用原創仿歷屆考點題練基本功。試題 PDF 較大，慢速網路要等一下。</p>
+    <div id="past-list"></div>
+    <button id="btn-past-home" class="big-btn secondary">回主畫面</button>
+  </section>
+
+  <!-- 整卷挑戰 -->
+  <section id="screen-paper" class="screen hidden">
+    <h1 id="paper-title"></h1>
+    <p id="paper-timer" class="subtitle"></p>
+    <p id="paper-note" class="rules"></p>
+    <a id="paper-open" class="big-btn secondary past-open" target="_blank" rel="noopener">開啟整份試題（官方 PDF）</a>
+    <iframe id="paper-frame" title="歷屆試題" loading="lazy"></iframe>
+    <div class="name-row">
+      <span class="rules">題數</span>
+      <input id="paper-qcount" class="name-input" type="number" min="1" max="100">
+    </div>
+    <div id="paper-sheet"></div>
+    <p id="paper-result" class="feedback good hidden"></p>
+    <button id="btn-paper-submit" class="big-btn duel-btn">交卷對答案</button>
+    <button id="btn-paper-finish" class="big-btn duel-btn hidden">完成結算</button>
+    <button id="btn-paper-home" class="big-btn secondary">回歷屆挑戰</button>
+  </section>
+
+  <!-- 錯題本 -->
+  <section id="screen-wrong" class="screen hidden">
+    <h1>錯題本</h1>
+    <p class="subtitle">答錯的題目都在這裡，考前衝刺先重練這些。</p>
+    <button id="btn-wrong-sprint" class="big-btn duel-btn">重練錯題（最多 20 題）</button>
+    <div id="wrong-list"></div>
+    <button id="btn-wrong-clear" class="big-btn secondary">清空錯題本</button>
+    <button id="btn-wrong-home" class="big-btn secondary">回主畫面</button>
+  </section>
 </main>
-<script src="questions.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

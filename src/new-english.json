@@ -1,0 +1,452 @@
+[
+  {
+    "answer": 0,
+    "diff": "basic",
+    "explain": "火車誤點，乘客只能「等待」wait；其餘 wake 醒來、warn 警告、wash 洗皆不合文意。",
+    "hf": true,
+    "options": [
+      "wait",
+      "wake",
+      "warn",
+      "wash"
+    ],
+    "q": "The train was delayed, so the passengers had to ______ for another hour at the station.",
+    "scope": "必修英文",
+    "unit": "字彙"
+  },
+  {
+    "answer": 1,
+    "diff": "core",
+    "explain": "仔細考慮風險後選最「謹慎的」cautious 方案；careless 粗心、curious 好奇、crowded 擁擠皆不合。",
+    "hf": true,
+    "options": [
+      "careless",
+      "cautious",
+      "curious",
+      "crowded"
+    ],
+    "q": "Before making a final decision, she carefully considered the risks and chose the most ______ plan.",
+    "scope": "必修英文",
+    "unit": "字彙"
+  },
+  {
+    "answer": 2,
+    "diff": "hard",
+    "explain": "新證據使理論必須完全修正，表示理論被「推翻／與證據矛盾」contradicted；supported、confirmed 方向相反。",
+    "hf": true,
+    "options": [
+      "supported",
+      "confirmed",
+      "contradicted",
+      "repeated"
+    ],
+    "q": "The scientist's theory was ______ by new evidence, so she had to revise it completely.",
+    "scope": "必修英文",
+    "unit": "字彙"
+  },
+  {
+    "answer": 3,
+    "diff": "basic",
+    "explain": "every day 表習慣，主詞第三人稱單數，動詞加 -es 用 goes。",
+    "hf": true,
+    "options": [
+      "go",
+      "going",
+      "gone",
+      "goes"
+    ],
+    "q": "My sister ______ to school by bus every day.",
+    "scope": "必修英文",
+    "unit": "時態與動詞"
+  },
+  {
+    "answer": 0,
+    "diff": "core",
+    "explain": "與現在事實相反的假設語氣，be 動詞一律用 were，後接 would。",
+    "hf": true,
+    "options": [
+      "were",
+      "am",
+      "was",
+      "will be"
+    ],
+    "q": "If I ______ rich, I would travel around the world.",
+    "scope": "必修英文",
+    "unit": "時態與動詞"
+  },
+  {
+    "answer": 1,
+    "diff": "hard",
+    "explain": "suggest that 子句表建議，動詞用原形 get（should 省略）。",
+    "hf": true,
+    "options": [
+      "gets",
+      "get",
+      "got",
+      "will get"
+    ],
+    "q": "The doctor suggested that he ______ more rest and avoid staying up late.",
+    "scope": "必修英文",
+    "unit": "時態與動詞"
+  },
+  {
+    "answer": 2,
+    "diff": "basic",
+    "explain": "先行詞是地點且子句完整，用關係副詞 where。",
+    "hf": true,
+    "options": [
+      "which",
+      "who",
+      "where",
+      "whom"
+    ],
+    "q": "This is the town ______ I was born and grew up.",
+    "scope": "必修英文",
+    "unit": "子句與關係詞"
+  },
+  {
+    "answer": 3,
+    "diff": "core",
+    "explain": "空格後接名詞 car 表所有關係，用 whose。",
+    "hf": true,
+    "options": [
+      "who",
+      "which",
+      "whom",
+      "whose"
+    ],
+    "q": "The man ______ car was stolen last night reported it to the police.",
+    "scope": "必修英文",
+    "unit": "子句與關係詞"
+  },
+  {
+    "answer": 0,
+    "diff": "hard",
+    "explain": "空格引導名詞子句作主詞且在子句中作 said 的受詞，用 What（他所說的話）。",
+    "hf": true,
+    "options": [
+      "What",
+      "That",
+      "Which",
+      "Who"
+    ],
+    "q": "______ he said at the meeting surprised everyone in the room.",
+    "scope": "必修英文",
+    "unit": "子句與關係詞"
+  },
+  {
+    "answer": 1,
+    "diff": "basic",
+    "explain": "than 表比較級，heavy 變 heavier。",
+    "hf": true,
+    "options": [
+      "heavy",
+      "heavier",
+      "heaviest",
+      "heavily"
+    ],
+    "q": "This box is ______ than that one, so I need your help to carry it.",
+    "scope": "必修英文",
+    "unit": "比較與修飾語"
+  },
+  {
+    "answer": 2,
+    "diff": "core",
+    "explain": "the＋比較級..., the＋比較級... 表「越……越……」，故用 the more confident。",
+    "hf": true,
+    "options": [
+      "more confident",
+      "most confident",
+      "the more confident",
+      "the most confident"
+    ],
+    "q": "The more you practice speaking English, ______ you will become.",
+    "scope": "必修英文",
+    "unit": "比較與修飾語"
+  },
+  {
+    "answer": 3,
+    "diff": "hard",
+    "explain": "兩者比較且特指其中一人，用 the＋比較級 the taller。",
+    "hf": false,
+    "options": [
+      "taller",
+      "tallest",
+      "more tall",
+      "the taller"
+    ],
+    "q": "Of the two sisters, Mary is ______ one.",
+    "scope": "必修英文",
+    "unit": "比較與修飾語"
+  },
+  {
+    "answer": 0,
+    "diff": "basic",
+    "explain": "arrive at＋小地點（機場、車站）；arrive in＋大城市或國家。",
+    "hf": true,
+    "options": [
+      "at",
+      "in",
+      "on",
+      "to"
+    ],
+    "q": "We arrived ______ the airport two hours before our flight.",
+    "scope": "必修英文",
+    "unit": "介系詞與片語"
+  },
+  {
+    "answer": 1,
+    "diff": "core",
+    "explain": "be responsible for＋V-ing 表「負責……」。",
+    "hf": true,
+    "options": [
+      "to",
+      "for",
+      "with",
+      "of"
+    ],
+    "q": "She is responsible ______ organizing the school festival this year.",
+    "scope": "必修英文",
+    "unit": "介系詞與片語"
+  },
+  {
+    "answer": 2,
+    "diff": "hard",
+    "explain": "put up with 表「忍受」；put off 延期、put on 穿上、put away 收起來皆不合。",
+    "hf": false,
+    "options": [
+      "put off",
+      "put on",
+      "put up with",
+      "put away"
+    ],
+    "q": "I cannot ______ his rude behavior any longer; I must talk to him about it.",
+    "scope": "必修英文",
+    "unit": "介系詞與片語"
+  },
+  {
+    "answer": 3,
+    "diff": "basic",
+    "explain": "每天閱讀能「擴充」expand 詞彙量；reduce 減少方向相反。",
+    "hf": true,
+    "options": [
+      "reduce",
+      "forget",
+      "avoid",
+      "expand"
+    ],
+    "q": "Reading a little every day can ______ your vocabulary and help you understand English better.",
+    "scope": "必修英文",
+    "unit": "克漏字與文意選填"
+  },
+  {
+    "answer": 0,
+    "diff": "core",
+    "explain": "網購無法親自「檢視」examine 商品；deliver 配送、advertise 廣告、produce 生產皆不合。",
+    "hf": true,
+    "options": [
+      "examine",
+      "deliver",
+      "advertise",
+      "produce"
+    ],
+    "q": "Online shopping is convenient, but customers cannot ______ the products in person before they buy them.",
+    "scope": "必修英文",
+    "unit": "克漏字與文意選填"
+  },
+  {
+    "answer": 1,
+    "diff": "hard",
+    "explain": "be effective in＋V-ing 表「在……方面有效」；此處指有效減少事故。",
+    "hf": true,
+    "options": [
+      "at",
+      "in",
+      "on",
+      "for"
+    ],
+    "q": "The new traffic rules proved effective ______ reducing the number of accidents in the city.",
+    "scope": "必修英文",
+    "unit": "克漏字與文意選填"
+  },
+  {
+    "answer": 2,
+    "diff": "basic",
+    "explain": "前因後果：下大雨「因此」Therefore 比賽取消；However 表轉折不合。",
+    "hf": true,
+    "options": [
+      "However",
+      "Instead",
+      "Therefore",
+      "Otherwise"
+    ],
+    "q": "It rained heavily all morning. ______, the baseball game was canceled.",
+    "scope": "必修英文",
+    "unit": "篇章結構"
+  },
+  {
+    "answer": 3,
+    "diff": "core",
+    "explain": "依 First→Then→Next→Finally 順序為 B-A-D-C。",
+    "hf": true,
+    "options": [
+      "A-B-C-D",
+      "B-D-A-C",
+      "D-B-A-C",
+      "B-A-D-C"
+    ],
+    "q": "Choose the correct order: (A) Then, pour the hot water into the cup. (B) First, put a tea bag in the cup. (C) Finally, remove the tea bag and enjoy your tea. (D) Next, wait for three minutes.",
+    "scope": "必修英文",
+    "unit": "篇章結構"
+  },
+  {
+    "answer": 0,
+    "diff": "hard",
+    "explain": "前句說困難，後句說仍可進步，屬轉折，用 Nevertheless（然而）。",
+    "hf": false,
+    "options": [
+      "Nevertheless",
+      "As a result",
+      "For example",
+      "In other words"
+    ],
+    "q": "Many students find math difficult. ______, with regular practice and the right methods, they can improve step by step.",
+    "scope": "必修英文",
+    "unit": "篇章結構"
+  },
+  {
+    "answer": 1,
+    "diff": "basic",
+    "explain": "文中 rides his bike 明說騎腳踏車上學。",
+    "hf": true,
+    "options": [
+      "By bus",
+      "By bike",
+      "On foot",
+      "By car"
+    ],
+    "q": "Tom rides his bike to school every morning. It takes him about fifteen minutes, and he enjoys the fresh air along the way. How does Tom go to school?",
+    "scope": "必修英文",
+    "unit": "閱讀理解"
+  },
+  {
+    "answer": 2,
+    "diff": "core",
+    "explain": "早睡後專注力與成績都進步，推論充足睡眠有助學習。",
+    "hf": true,
+    "options": [
+      "Playing games helps Lisa study.",
+      "Lisa's grades got worse last month.",
+      "Enough sleep helped Lisa learn better.",
+      "Lisa still stays up late every night."
+    ],
+    "q": "Lisa used to stay up late playing games and often felt sleepy in class. Last month, she began going to bed before eleven. Now she can concentrate better and her grades have improved. What can we learn from the passage?",
+    "scope": "必修英文",
+    "unit": "閱讀理解"
+  },
+  {
+    "answer": 3,
+    "diff": "hard",
+    "explain": "全文主旨是把停車場改成公園對城市有好處（休憩＋降溫）。",
+    "hf": true,
+    "options": [
+      "Parking lots are too expensive to build.",
+      "Trees grow faster in summer.",
+      "Residents should not drive cars.",
+      "Turning parking lots into parks benefits cities."
+    ],
+    "q": "Some cities are turning empty parking lots into small parks. These green spaces give residents a place to relax, and trees help cool the streets in summer. What is the main idea of the passage?",
+    "scope": "必修英文",
+    "unit": "閱讀理解"
+  },
+  {
+    "answer": 0,
+    "diff": "basic",
+    "explain": "每天的習慣用現在簡單式，主詞 I 用 drink；a glass of water 一杯水。",
+    "hf": true,
+    "options": [
+      "I drink a glass of water every day.",
+      "I drank a glass of water every day.",
+      "I am drink a glass of water every day.",
+      "I drinks a glass of water every day."
+    ],
+    "q": "選出正確翻譯：「我每天喝一杯水。」",
+    "scope": "必修英文",
+    "unit": "翻譯與句型"
+  },
+  {
+    "answer": 1,
+    "diff": "core",
+    "explain": "too...to... 表「太……而無法……」，用 too tired to continue working。",
+    "hf": true,
+    "options": [
+      "He was so tired to continue working.",
+      "He was too tired to continue working.",
+      "He was tired enough to continue working.",
+      "He was very tired to continue working."
+    ],
+    "q": "選出正確翻譯：「他太累了，無法繼續工作。」",
+    "scope": "必修英文",
+    "unit": "翻譯與句型"
+  },
+  {
+    "answer": 2,
+    "diff": "hard",
+    "explain": "「無論多麼＋形容詞」用 No matter how＋adj.，後接完整子句。",
+    "hf": false,
+    "options": [
+      "No matter what difficult it is, we will not give up.",
+      "However difficult is it, we will not give up.",
+      "No matter how difficult it is, we will not give up.",
+      "Whatever difficult it is, we will not give up."
+    ],
+    "q": "選出正確翻譯：「無論多麼困難，我們都不會放棄。」",
+    "scope": "必修英文",
+    "unit": "翻譯與句型"
+  },
+  {
+    "answer": 3,
+    "diff": "basic",
+    "explain": "服務生問是否準備點餐，回答 Yes, I'd like... 最合情境。",
+    "hf": true,
+    "options": [
+      "Yes, I am ready to leave now.",
+      "No, the food was delicious.",
+      "Sorry, I don't have a table.",
+      "Yes, I'd like the chicken sandwich, please."
+    ],
+    "q": "Waiter: Are you ready to order? Customer: ______",
+    "scope": "必修英文",
+    "unit": "生活情境與文化"
+  },
+  {
+    "answer": 0,
+    "diff": "core",
+    "explain": "萬聖節孩子挨家挨戶說 Trick or treat（不給糖就搗蛋）要糖果。",
+    "hf": false,
+    "options": [
+      "Trick or treat",
+      "Happy birthday",
+      "Merry Christmas",
+      "Good luck"
+    ],
+    "q": "On Halloween in the United States, children often go from house to house and say \"______\" to ask for candy.",
+    "scope": "必修英文",
+    "unit": "生活情境與文化"
+  },
+  {
+    "answer": 1,
+    "diff": "hard",
+    "explain": "英國靠左行駛（left side），與台灣靠右不同。",
+    "hf": false,
+    "options": [
+      "right",
+      "left",
+      "middle",
+      "upper"
+    ],
+    "q": "In the United Kingdom, people drive on the ______ side of the road, which is different from Taiwan.",
+    "scope": "必修英文",
+    "unit": "生活情境與文化"
+  }
+]

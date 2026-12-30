@@ -1,15 +1,14 @@
-// 建置：把 src/ 的原始碼壓縮內嵌成單一 index.html（慢速網路只要抓一個檔）
+// 建置：index.html 只內嵌樣式+程式（首載輕量）；題庫分科懶載入 q-*.js；歷屆清單 pastpapers.js
 // 用法：node build.mjs
 import fs from "fs";
 import crypto from "crypto";
 
-// JS 壓縮：去註解、壓空白（字串內容原封不動）。本專案無 template literal / regex literal。
 function minJS(src) {
   let out = "", i = 0, prev = "";
   const word = /[\w$]/;
   while (i < src.length) {
     const c = src[i], n = src[i + 1];
-    if (c === '"' || c === "'") { // 字串
+    if (c === '"' || c === "'") {
       let j = i + 1;
       while (j < src.length && src[j] !== c) { if (src[j] === "\\") j++; j++; }
       const str = src.slice(i, j + 1);
@@ -18,7 +17,7 @@ function minJS(src) {
     }
     if (c === "/" && n === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
     if (c === "/" && n === "*") { i = src.indexOf("*/", i) + 2; continue; }
-    if (/\s/.test(c)) { // 空白：只在兩邊都是字詞或 ++/-- 歧義時留一格
+    if (/\s/.test(c)) {
       let j = i; while (j < src.length && /\s/.test(src[j])) j++;
       const next = src[j] || "";
       if ((word.test(prev) && word.test(next)) ||
@@ -30,42 +29,71 @@ function minJS(src) {
   }
   return out.replace(/;}/g, "}").trim();
 }
-function minCSS(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\s+/g, " ").replace(/\s*([{}:;,>])\s*/g, "$1")
-    .replace(/;}/g, "}").trim();
+const minCSS = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/\s+/g, " ").replace(/\s*([{}:;,>])\s*/g, "$1").replace(/;}/g, "}").trim();
+const minHTML = (src) => src.replace(/<!--[\s\S]*?-->/g, "")
+  .replace(/>\s+</g, "><").replace(/\s+/g, " ").trim();
+
+// 合併題庫：既有 src/questions.js + 各科 src/new-*.json
+const SUBJECTS = ["國文", "英文", "數學", "社會", "自然"];
+const SLUGS = { "國文": "chinese", "英文": "english", "數學": "math", "社會": "social", "自然": "science" };
+const existing = eval(fs.readFileSync("src/questions.js", "utf8") + ";QUESTIONS");
+const all = [...existing];
+for (const s of SUBJECTS) {
+  const file = `src/new-${SLUGS[s]}.json`;
+  if (!fs.existsSync(file)) throw new Error("missing " + file);
+  for (const q of JSON.parse(fs.readFileSync(file, "utf8"))) all.push({ subject: s, ...q });
 }
-function minHTML(src) {
-  return src.replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/>\s+</g, "><").replace(/\s+/g, " ").trim();
+const seen = new Set();
+for (const q of all) {
+  if (!SUBJECTS.includes(q.subject) || !q.unit || !q.scope || !q.q || !q.explain)
+    throw new Error("bad question " + JSON.stringify(q).slice(0, 80));
+  if (!Array.isArray(q.options) || q.options.length !== 4 || new Set(q.options).size !== 4)
+    throw new Error("bad options " + q.q);
+  if (!(q.answer >= 0 && q.answer < 4)) throw new Error("bad answer " + q.q);
+  if (!["basic", "core", "hard"].includes(q.diff)) throw new Error("bad diff " + q.q);
+  if (seen.has(q.q)) throw new Error("duplicate question " + q.q);
+  seen.add(q.q);
+}
+const bankHash = crypto.createHash("sha256").update(JSON.stringify(all)).digest("hex").slice(0, 10);
+
+// 分科題庫檔（字典編號壓縮，懶載入）
+for (const s of SUBJECTS) {
+  const qs = all.filter(q => q.subject === s);
+  const scopes = [...new Set(qs.map(q => q.scope))];
+  const units = [...new Set(qs.map(q => q.unit))];
+  const diffs = ["basic", "core", "hard"];
+  const compact = qs.map(q => [scopes.indexOf(q.scope), units.indexOf(q.unit),
+    diffs.indexOf(q.diff), q.hf ? 1 : 0, q.q, q.options, q.answer, q.explain]);
+  const js = `window.QBANK=window.QBANK||{};QBANK[${JSON.stringify(s)}]=` + JSON.stringify(compact) +
+    `.map(a=>({subject:${JSON.stringify(s)},scope:${JSON.stringify(scopes)}[a[0]],unit:${JSON.stringify(units)}[a[1]],diff:${JSON.stringify(diffs)}[a[2]],hf:!!a[3],q:a[4],options:a[5],answer:a[6],explain:a[7]}));`;
+  fs.writeFileSync(`q-${SLUGS[s]}.js`, js);
+  console.log(`q-${SLUGS[s]}.js`, qs.length, "題", js.length, "bytes");
 }
 
+// 歷屆清單（官方連結，懶載入）
+const past = JSON.parse(fs.readFileSync("src/pastpapers.json", "utf8"));
+fs.writeFileSync("pastpapers.js", "window.PASTPAPERS=" + JSON.stringify(past) + ";");
+console.log("pastpapers.js", past.length, "entries");
+
+// index.html：只內嵌 css + app（不含題庫）
 const html = fs.readFileSync("src/index.html", "utf8");
 const css = minCSS(fs.readFileSync("src/style.css", "utf8"));
-// 題庫壓縮：科目/範圍改字典編號、欄位改陣列，載入時還原成原物件格式
-const QUESTIONS = eval(fs.readFileSync("src/questions.js", "utf8") + ";QUESTIONS");
-const subjects = [...new Set(QUESTIONS.map(q => q.subject))];
-const scopes = [...new Set(QUESTIONS.map(q => q.scope))];
-const compact = QUESTIONS.map(q => [subjects.indexOf(q.subject), scopes.indexOf(q.scope),
-  q.q, q.options, q.answer, q.explain]);
-const questionsJS = "const QUESTIONS=" + JSON.stringify(compact) +
-  ".map(a=>({subject:" + JSON.stringify(subjects) + "[a[0]],scope:" +
-  JSON.stringify(scopes) + "[a[1]],q:a[2],options:a[3],answer:a[4],explain:a[5]}));";
-const js = questionsJS + minJS(fs.readFileSync("src/app.js", "utf8"));
+const js = `window.BANK_VERSION="${bankHash}";` + minJS(fs.readFileSync("src/app.js", "utf8"));
 const out = minHTML(html)
   .replace('<link rel="stylesheet" href="style.css">', "<style>" + css + "</style>")
-  .replace('<script src="questions.js"></script><script src="app.js"></script>',
-           "<script>" + js + "</script>");
-if (out.includes("src=\"questions.js\"") || out.includes("style.css") || out.includes("<script src=\"https://unpkg.com/peerjs"))
-  throw new Error("build: 仍有外部檔案參照，檢查 src/index.html");
+  .replace('<script src="app.js"></script>', "<script>" + js + "</script>");
+if (out.includes('src="app.js"') || out.includes('style.css"') || out.includes("<script src=\"https://unpkg.com"))
+  throw new Error("build: 仍有外部檔案參照");
 fs.writeFileSync("index.html", out);
+console.log("index.html", out.length, "bytes, bank", bankHash, "total questions", all.length);
 
-// Service Worker：快取 index.html，第二次開啟離線秒開。版本隨內容變。
-const ver = crypto.createHash("sha256").update(out).digest("hex").slice(0, 10);
+// Service Worker：快取首頁 + 用過的題庫/歷屆清單，離線可玩
+const ver = crypto.createHash("sha256").update(out + bankHash).digest("hex").slice(0, 10);
 fs.writeFileSync("sw.js",
 `const C="xuece-king-${ver}";
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","./index.html"])).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
+self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(res=>{const copy=res.clone();caches.open(C).then(c=>c.put(e.request,copy));return res;})))});
 `);
-console.log("index.html", out.length, "bytes, sw cache", ver);
+console.log("sw cache", ver);

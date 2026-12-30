@@ -3,16 +3,49 @@ import { createRequire } from "module";
 import fs from "fs";
 const require = createRequire(import.meta.url);
 const M = require("./src/app.js");
+const SLUGS = { "國文": "chinese", "英文": "english", "數學": "math", "社會": "social", "自然": "science" };
 const QUESTIONS = eval(fs.readFileSync(new URL("./src/questions.js", import.meta.url), "utf8") + ";QUESTIONS");
+for (const [subject, slug] of Object.entries(SLUGS))
+  for (const q of JSON.parse(fs.readFileSync(new URL(`./src/new-${slug}.json`, import.meta.url), "utf8")))
+    QUESTIONS.push({ subject, ...q });
 let pass = 0, fail = 0;
 const ok = (cond, name) => { cond ? pass++ : (fail++, console.error("FAIL:", name)); };
 
 // 題庫檢查
-ok(QUESTIONS.length === 80, "80 questions");
-for (const s of ["國文", "英文", "數學", "社會", "自然"])
-  ok(QUESTIONS.filter(q => q.subject === s).length === 16, s + " 16");
+ok(QUESTIONS.length === 281, "281 questions, got " + QUESTIONS.length);
+for (const [s, n] of [["國文", 46], ["英文", 46], ["數學", 61], ["社會", 61], ["自然", 67]])
+  ok(QUESTIONS.filter(q => q.subject === s).length === n, s + " " + n);
 ok(QUESTIONS.every(q => q.options.length === 4 && new Set(q.options).size === 4 &&
-  q.answer >= 0 && q.answer < 4 && q.explain && q.scope), "question shape");
+  q.answer >= 0 && q.answer < 4 && q.explain && q.scope && q.unit &&
+  ["basic", "core", "hard"].includes(q.diff) && typeof q.hf === "boolean"), "question shape+tags");
+ok(new Set(QUESTIONS.map(q => q.q)).size === QUESTIONS.length, "no duplicate questions");
+// 逐單元覆蓋：67 個單元，每單元至少 3 題
+{
+  const units = {};
+  for (const q of QUESTIONS) units[q.subject + "/" + q.unit] = (units[q.subject + "/" + q.unit] || 0) + 1;
+  ok(Object.keys(units).length === 67, "67 units, got " + Object.keys(units).length);
+  ok(Object.values(units).every(n => n >= 3), "every unit >=3");
+  ok(!QUESTIONS.some(q => /數學B|圓錐曲線|平面上的比例/.test(q.scope + q.unit)), "no 數B-only topics");
+  // 考前衝刺排序：高頻 basic 在最前、hard 非高頻在最後
+  const sorted = M.sprintSort(QUESTIONS);
+  ok(sorted[0].hf && sorted[0].diff === "basic", "sprint starts hf basic");
+  const firstHard = sorted.findIndex(q => q.diff === "hard");
+  ok(sorted.slice(0, firstHard).every(q => q.diff !== "hard"), "sprint hard last group");
+  ok(sorted.filter(q => q.hf).length >= 200, "hf tagged count");
+}
+// 分科懶載入檔與歷屆清單（build 後存在）
+for (const slug of Object.values(SLUGS)) {
+  const f = new URL(`./q-${slug}.js`, import.meta.url);
+  ok(fs.existsSync(f), "lazy bank q-" + slug + ".js exists (run node build.mjs first)");
+}
+{
+  const past = JSON.parse(fs.readFileSync(new URL("./src/pastpapers.json", import.meta.url), "utf8"));
+  ok(past.length === 48, "pastpapers 48 entries (108-115 x 6), got " + past.length);
+  ok(past.every(x => [108,109,110,111,112,113,114,115].includes(x.year) &&
+    ["國綜","國文（選擇題）","國寫","英文","數學A","數學（舊制）","社會","自然"].includes(x.subject) &&
+    (!x.paper || x.paper.startsWith("https://www.ceec.edu.tw/")) &&
+    (!x.answer || x.answer.startsWith("https://www.ceec.edu.tw/"))), "pastpapers official URLs only");
+}
 
 // 同手機雙人：兩位真人共用狀態機，答錯換人（交接畫面由 UI 依 turnPassed 觸發）
 {
@@ -129,6 +162,20 @@ function fakeClock() {
   onClose();
   ok(disconnected, "disconnect handler fires");
   ok(/^[A-HJ-KM-NP-Z2-9]{6}$/.test(M.makeRoomCode(Math.random)), "room code format");
+}
+// 歷屆整卷劃卡 + 錯題本
+{
+  const sheet = M.createAnswerSheet(5);
+  sheet.marks = [0, 1, 2, -1, 4];
+  sheet.judged = [true, false, true, null, false];
+  const sum = M.sheetSummary(sheet);
+  ok(sum.right === 2 && sum.wrong === 2 && sum.blank === 1 && sum.rate === 50, "sheet summary");
+  ok(JSON.stringify(sum.wrongNums) === "[2,5]", "sheet wrong nums");
+  let book = [];
+  book = M.mergeWrongBook(book, { type: "paper", year: 115, subject: "數學A", qnum: 3 });
+  book = M.mergeWrongBook(book, { type: "bank", q: "題目甲" });
+  book = M.mergeWrongBook(book, { type: "paper", year: 115, subject: "數學A", qnum: 3 });
+  ok(book.length === 2 && book[0].type === "paper", "wrong book dedupe+newest first");
 }
 console.log(`pass=${pass} fail=${fail}`);
 process.exit(fail ? 1 : 0);
