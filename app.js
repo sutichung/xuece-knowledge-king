@@ -1,5 +1,5 @@
 "use strict";
-/* 學測知識王：對戰（轉盤＋王冠收集）＋單人練習。
+/* 學測知識王：對戰（vs 電腦／同手機雙人／線上連線）＋單人練習。
    玩法致敬經典問答對戰遊戲，所有圖案皆為原創 CSS/SVG 繪製。
    上半部是純邏輯（可在 node 測試），下半部是瀏覽器 UI。 */
 
@@ -85,8 +85,150 @@ function aiPickIndex(order, accuracy, rng) {
   const wrong = order.map((o, i) => i).filter((i) => i !== correctIdx);
   return wrong[Math.floor(rng() * wrong.length)];
 }
+// ---------- 純邏輯：線上連線（房主權威，傳輸層可替換以便測試） ----------
+function makeRoomCode(rng) {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 去掉易混淆的 I/L/O/0/1
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(rng() * chars.length)];
+  return code;
+}
+function shuffledIndices(n, rng) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+// 房主：唯一判定者。send(msg) 傳給客人；onState(snapshot) 供房主自己畫面。
+// schedule/cancel/now/rng 可注入，node 測試用假時鐘。
+function createOnlineHost(opts) {
+  const send = opts.send, onState = opts.onState || (() => {});
+  const questions = opts.questions;
+  const rng = opts.rng || Math.random;
+  const now = opts.now || Date.now;
+  const schedule = opts.schedule || ((fn, ms) => setTimeout(fn, ms));
+  const cancel = opts.cancel || clearTimeout;
+  let state = createDuelState();
+  state.players[0].name = opts.hostName || "房主";
+  state.players[0].isAI = false; state.players[1].isAI = false;
+  let phaseUI = "waiting"; // waiting|spin|wheel|chooseCrown|question|feedback|finished
+  let question = null, feedback = null, wheelSegment = null, spinId = 0, seq = 0, starter = 0;
+  let used = new Set(), timers = [];
+  function snapshot() {
+    return JSON.parse(JSON.stringify({
+      players: state.players, turn: state.turn, streak: state.streak,
+      phase: state.phase, phaseUI, category: state.category,
+      crownCategory: state.crownCategory, totalAnswers: state.totalAnswers,
+      winner: state.winner, finished: state.finished,
+      question, feedback, wheelSegment, spinId
+    }));
+  }
+  function broadcast() {
+    seq++;
+    const snap = snapshot();
+    send({ type: "state", seq, state: snap });
+    onState(snap, seq);
+  }
+  function later(fn, ms) { const t = schedule(fn, ms); timers.push(t); return t; }
+  function clearTimers() { timers.forEach(cancel); timers = []; }
+  function drawQuestion(category) {
+    let pool = questions.map((q, id) => ({ q, id }))
+      .filter(({ q }) => category === "綜合" || q.subject === category);
+    let fresh = pool.filter(({ id }) => !used.has(id));
+    if (!fresh.length) { pool.forEach(({ id }) => used.delete(id)); fresh = pool; }
+    const pick = fresh[Math.floor(rng() * fresh.length)];
+    used.add(pick.id);
+    return pick.id;
+  }
+  function ask(category, isCrown) {
+    const id = drawQuestion(category);
+    question = { id, order: shuffledIndices(questions[id].options.length, rng),
+      category, isCrown, deadline: now() + 20000 };
+    feedback = null; phaseUI = "question";
+    broadcast();
+    later(() => resolve(-1), 20000); // 逾時由房主判定
+  }
+  function resolve(picked) {
+    if (phaseUI !== "question" || !question) return false;
+    clearTimers();
+    const q = questions[question.id];
+    const correctPos = question.order.indexOf(q.answer);
+    const correct = picked === correctPos;
+    const ev = duelAnswer(state, correct);
+    feedback = { picked, correctPos, correct, player: ev.player,
+      crownWon: ev.crownWon, turnPassed: ev.turnPassed };
+    phaseUI = "feedback";
+    broadcast();
+    later(() => {
+      question = null; feedback = null;
+      if (state.finished) phaseUI = "finished";
+      else if (state.phase === "chooseCrown") phaseUI = "chooseCrown";
+      else phaseUI = "spin";
+      broadcast();
+    }, 2800);
+    return true;
+  }
+  function start(guestName) {
+    clearTimers();
+    const names = [state.players[0].name, guestName || "客人"];
+    state = createDuelState();
+    state.players[0].name = names[0]; state.players[1].name = names[1];
+    state.players[0].isAI = false; state.players[1].isAI = false;
+    state.turn = starter;
+    used = new Set(); question = null; feedback = null; wheelSegment = null;
+    phaseUI = "spin";
+    broadcast();
+  }
+  function handleAction(playerIdx, msg) {
+    if (!msg || phaseUI === "waiting") return false;
+    if (msg.action === "rematch") {
+      if (!state.finished) return false;
+      starter = 1 - starter;
+      start(state.players[1].name);
+      return true;
+    }
+    if (playerIdx !== state.turn) return false; // 不是你的回合，忽略（防作弊/ desync）
+    if (msg.action === "spin" && phaseUI === "spin") {
+      wheelSegment = duelSpin(state, rng);
+      spinId++; phaseUI = "wheel";
+      broadcast();
+      later(() => {
+        if (wheelSegment === "王冠") { phaseUI = "chooseCrown"; broadcast(); }
+        else ask(state.category, false);
+      }, 3350);
+      return true;
+    }
+    if (msg.action === "chooseCrown" && phaseUI === "chooseCrown") {
+      if (!duelChooseCrown(state, msg.category)) return false;
+      ask(msg.category, true);
+      return true;
+    }
+    if (msg.action === "answer" && phaseUI === "question") {
+      return resolve(Number.isInteger(msg.picked) ? msg.picked : -1);
+    }
+    return false;
+  }
+  return { start, handleAction, snapshot, get seq() { return seq; } };
+}
+// 客人：只收房主狀態（seq 防舊訊息覆蓋），只送動作。
+function createGuestSession(opts) {
+  const send = opts.send, onState = opts.onState || (() => {});
+  let lastSeq = -1, state = null;
+  return {
+    receive(msg) {
+      if (!msg || msg.type !== "state" || typeof msg.seq !== "number") return false;
+      if (msg.seq <= lastSeq) return false; // 過期狀態，忽略
+      lastSeq = msg.seq; state = msg.state;
+      onState(state, msg.seq);
+      return true;
+    },
+    sendAction(action, data) { send(Object.assign({ type: "action", action }, data || {})); },
+    get state() { return state; }, get lastSeq() { return lastSeq; }
+  };
+}
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, aiPickIndex };
+  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, aiPickIndex, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession };
 }
 
 // ---------- 瀏覽器 UI ----------
@@ -97,7 +239,8 @@ const CAT_COLORS = { "國文": "#ef476f", "英文": "#118ab2", "數學": "#f4a26
 let selectedSubject = "全部";
 let selectedMode = "classic";
 let game = null;   // 單人模式
-let duel = null;   // 對戰模式
+let duel = null;   // 對戰模式（ai/local/online）
+let online = null; // 線上連線狀態
 
 function shuffle(arr) {
   const a = arr.slice();
@@ -191,20 +334,45 @@ function clearDuelTimers() {
   duel.timeouts = [];
   clearInterval(duel.timer);
 }
-function startDuel() {
+function playerLabel(i) {
+  if (!duel) return i === 0 ? "你" : "阿智";
+  if (duel.mode === "ai") return i === 0 ? "你" : "阿智";
+  return duel.state.players[i].name;
+}
+function resetWheel() {
+  if (duel) duel.wheelRotation = 0;
+  $("wheel").style.transition = "none";
+  $("wheel").style.transform = "rotate(0deg)";
+}
+function startDuel(mode, names) {
+  mode = mode || "ai";
   if (duel) { duel.token++; clearDuelTimers(); }
   duel = {
-    state: createDuelState(), used: new Set(), wheelRotation: 0,
+    mode, state: createDuelState(), used: new Set(), wheelRotation: 0,
     busy: false, timer: null, timeouts: [], token: Date.now(),
     currentQ: null, currentOrder: null, aiAccuracy: 0.65
   };
-  $("wheel").style.transition = "none";
-  $("wheel").style.transform = "rotate(0deg)";
+  if (mode === "local") {
+    duel.state.players[0].name = names[0]; duel.state.players[1].name = names[1];
+    duel.state.players[0].isAI = false; duel.state.players[1].isAI = false;
+  }
+  resetWheel();
   show("screen-duel");
   renderDuelPlayers();
-  duelWheelPhase("你先攻！按轉盤決定科目");
+  if (mode === "local") showHandoff(0, () => duelWheelPhase(names[0] + "先攻！按轉盤決定科目"));
+  else duelWheelPhase("你先攻！按轉盤決定科目");
+}
+function showHandoff(playerIdx, next) {
+  $("handoff-title").textContent = "換 " + playerLabel(playerIdx) + " 了";
+  $("btn-handoff").textContent = "我是 " + playerLabel(playerIdx) + "，開始";
+  $("handoff").classList.remove("hidden");
+  $("btn-handoff").onclick = () => { $("handoff").classList.add("hidden"); next(); };
 }
 function renderDuelPlayers() {
+  $("duel-name-0").textContent = playerLabel(0);
+  $("duel-name-1").textContent = playerLabel(1);
+  $("duel-avatar-0").innerHTML = avatarSVG(false);
+  $("duel-avatar-1").innerHTML = avatarSVG(duel.mode === "ai");
   renderCrownSlots($("duel-crowns-0"), duel.state.players[0].crowns);
   renderCrownSlots($("duel-crowns-1"), duel.state.players[1].crowns);
   $("duel-player-0").classList.toggle("active", duel.state.turn === 0 && !duel.state.finished);
@@ -218,28 +386,32 @@ function duelWheelPhase(msg) {
   $("duel-question-wrap").classList.add("hidden");
   const isAI = duel.state.players[duel.state.turn].isAI;
   const streak = duel.state.streak;
+  const turnName = playerLabel(duel.state.turn);
   duelBanner(msg || (isAI
     ? "阿智的回合" + (streak ? "（連對 " + streak + "）" : "") + "，轉盤中…"
-    : "你的回合" + (streak ? "（連對 " + streak + "，再對 " + (3 - streak) + " 題挑戰王冠）" : "") + "，按轉盤！"));
+    : turnName + "的回合" + (streak ? "（連對 " + streak + "，再對 " + (3 - streak) + " 題挑戰王冠）" : "") + "，按轉盤！"));
   $("btn-spin").disabled = isAI;
-  $("btn-spin").textContent = isAI ? "阿智轉盤中…" : "轉盤！";
+  $("btn-spin").textContent = isAI ? "阿智轉盤中…" : turnName + "，轉盤！";
   if (isAI) duelLater(spinWheel, 1100);
 }
-function spinWheel() {
-  if (!duel || duel.busy || duel.state.phase !== "spin") return;
-  duel.busy = true;
-  $("btn-spin").disabled = true;
-  const seg = duelSpin(duel.state, Math.random);
+function rotateWheelTo(seg) {
   const idx = WHEEL.indexOf(seg);
   const segDeg = 360 / WHEEL.length;
-  const center = idx * segDeg + segDeg / 2;         // 該格中心角度（自頂端順時針）
-  const targetMod = (360 - center) % 360;           // 轉到指針（頂端）所需的角度
+  const center = idx * segDeg + segDeg / 2;
+  const targetMod = (360 - center) % 360;
   const currentMod = ((duel.wheelRotation % 360) + 360) % 360;
   const delta = ((targetMod - currentMod) + 360) % 360;
   duel.wheelRotation += 360 * 5 + delta;
   const wheel = $("wheel");
   wheel.style.transition = "transform 3.2s cubic-bezier(.12,.8,.08,1)";
   wheel.style.transform = "rotate(" + duel.wheelRotation + "deg)";
+}
+function spinWheel() {
+  if (!duel || duel.busy || duel.state.phase !== "spin") return;
+  duel.busy = true;
+  $("btn-spin").disabled = true;
+  const seg = duelSpin(duel.state, Math.random);
+  rotateWheelTo(seg);
   duelLater(() => {
     duel.busy = false;
     if (seg === "王冠") duelCrownChoosePhase("轉到王冠！");
@@ -252,7 +424,7 @@ function duelCrownChoosePhase(prefix) {
   $("duel-question-wrap").classList.add("hidden");
   $("duel-crown-wrap").classList.remove("hidden");
   const isAI = duel.state.players[duel.state.turn].isAI;
-  duelBanner((prefix || "") + (isAI ? "阿智挑戰王冠，選科目中…" : "王冠挑戰！選一科來集皇冠"));
+  duelBanner((prefix || "") + (isAI ? "阿智挑戰王冠，選科目中…" : playerLabel(duel.state.turn) + "，王冠挑戰！選一科來集皇冠"));
   const box = $("duel-crown-choices");
   box.innerHTML = "";
   missingCrowns(duel.state, duel.state.turn).forEach((cat) => {
@@ -292,8 +464,8 @@ function duelAsk(category, isCrown) {
   duel.currentQ = q;
   duel.currentOrder = shuffle(q.options.map((text, i) => ({ text, correct: i === q.answer })));
   duelBanner(isCrown
-    ? (isAI ? "阿智" : "你") + "的王冠挑戰：" + category + "！"
-    : (isAI ? "阿智" : "你") + "抽到【" + category + "】" + (isAI ? "，思考中…" : ""));
+    ? playerLabel(duel.state.turn) + "的王冠挑戰：" + category + "！"
+    : playerLabel(duel.state.turn) + "抽到【" + category + "】" + (isAI ? "，思考中…" : ""));
   const tag = $("duel-subject");
   tag.textContent = (isCrown ? "王冠挑戰・" : "") + q.subject + "・" + q.scope;
   tag.style.background = CAT_COLORS[category];
@@ -342,34 +514,42 @@ function duelResolve(picked) {
   });
   const ev = duelAnswer(duel.state, isRight);
   const fb = $("duel-feedback");
-  const who = isAI ? "阿智" : "你";
+  const who = playerLabel(duel.state.turn === 0 || ev ? (ev ? ev.player : 0) : 1);
   fb.className = "feedback " + (isRight ? "good" : "bad");
   fb.textContent = (picked < 0 ? "時間到！" : isRight ? who + "答對了！" : who + "答錯了。") +
     (isRight ? "" : "正確答案：" + q.options[q.answer] + "。") + q.explain +
     (ev && ev.crownWon ? " 集到【" + ev.crownWon + "】皇冠！" : "");
-  if (ev && ev.crownWon && !isAI) confetti();
+  if (ev && ev.crownWon && (duel.mode === "local" || !isAI)) confetti();
   renderDuelPlayers();
   duelLater(() => {
     duel.busy = false;
     if (duel.state.finished) return duelResult();
     if (duel.state.phase === "chooseCrown") return duelCrownChoosePhase("連對 3 題！");
+    if (duel.mode === "local" && ev && ev.turnPassed) {
+      const nextIdx = duel.state.turn;
+      return showHandoff(nextIdx, () => duelWheelPhase("換 " + playerLabel(nextIdx) + " 的回合"));
+    }
     duelWheelPhase(ev && ev.turnPassed
-      ? "換" + (duel.state.turn === 0 ? "你" : "阿智") + "的回合"
+      ? "換" + playerLabel(duel.state.turn) + "的回合"
       : null);
   }, 2800);
 }
 function duelResult() {
   const s = duel.state;
+  $("result-name-0").textContent = playerLabel(0);
+  $("result-name-1").textContent = playerLabel(1);
+  $("result-avatar-player").innerHTML = avatarSVG(false);
+  $("result-avatar-ai").innerHTML = avatarSVG(duel.mode === "ai");
   renderCrownSlots($("result-crowns-player"), s.players[0].crowns);
   renderCrownSlots($("result-crowns-ai"), s.players[1].crowns);
-  if (s.winner === 0) {
-    $("duel-result-title").textContent = "你贏了，知識王！";
-    $("duel-result-sub").textContent = s.players[0].crowns.length >= 6
+  const iWon = duel.mode === "local" ? s.winner >= 0
+    : duel.mode === "online" ? s.winner === online.myIndex
+    : s.winner === 0;
+  if (s.winner >= 0) {
+    $("duel-result-title").textContent = playerLabel(s.winner) + " 獲勝，知識王！";
+    $("duel-result-sub").textContent = s.players[s.winner].crowns.length >= 6
       ? "六科皇冠全部集滿，太強了！" : "皇冠數領先，拿下這一場！";
-    confetti();
-  } else if (s.winner === 1) {
-    $("duel-result-title").textContent = "阿智獲勝";
-    $("duel-result-sub").textContent = "差一點！再戰一場把皇冠搶回來。";
+    if (iWon) confetti();
   } else {
     $("duel-result-title").textContent = "平手！";
     $("duel-result-sub").textContent = "勢均力敵，再戰一場分高下。";
@@ -383,7 +563,7 @@ function duelResult() {
     const div = document.createElement("div");
     div.className = "stat-row";
     div.innerHTML = "<span></span><strong></strong>";
-    div.children[0].textContent = k + "（你 : 阿智）";
+    div.children[0].textContent = k + "（" + playerLabel(0) + " : " + playerLabel(1) + "）";
     div.children[1].textContent = v;
     stats.appendChild(div);
   });
@@ -576,6 +756,206 @@ function endGame() {
   refreshBest();
 }
 
+// ---------- 線上連線對戰（PeerJS WebRTC，房主權威） ----------
+const PEER_PREFIX = "xuece-king-";
+function onlineStatus(text) { $("online-status").textContent = text; }
+function myOnlineName() {
+  const name = $("online-name").value.trim().slice(0, 8) || "玩家";
+  localStorage.setItem("xuece-king-online-name", name);
+  return name;
+}
+function cleanupOnline() {
+  if (!online) return;
+  try { if (online.conn) online.conn.close(); } catch (e) {}
+  try { if (online.peer) online.peer.destroy(); } catch (e) {}
+  online = null;
+}
+function onlineDisconnected(msg) {
+  cleanupOnline();
+  if (duel) { duel.token++; clearDuelTimers(); }
+  $("handoff").classList.add("hidden");
+  $("room-info").classList.add("hidden");
+  show("screen-start");
+  onlineStatus(msg || "對方已離線，對戰結束。可以重新建立或加入房間。");
+}
+function onlineAction(action, data) {
+  if (!online) return;
+  if (online.role === "host") online.host.handleAction(0, Object.assign({ action }, data || {}));
+  else if (online.guest) online.guest.sendAction(action, data);
+}
+function beginOnlineDuel(role, myIndex) {
+  if (duel) { duel.token++; clearDuelTimers(); }
+  duel = { mode: "online", state: createDuelState(), used: new Set(), wheelRotation: 0,
+    busy: false, timer: null, timeouts: [], token: Date.now(),
+    currentQ: null, currentOrder: null, aiAccuracy: 0.65 };
+  online.myIndex = myIndex; online.lastSpinId = 0;
+  resetWheel();
+  show("screen-duel");
+  duelBanner(role === "host" ? "等朋友加入…" : "連線中…");
+}
+function renderOnlineState(snap) {
+  if (!online || !duel || duel.mode !== "online") return;
+  duel.state = { players: snap.players, turn: snap.turn, streak: snap.streak,
+    phase: snap.phase, category: snap.category, crownCategory: snap.crownCategory,
+    totalAnswers: snap.totalAnswers, winner: snap.winner, finished: snap.finished };
+  const mine = snap.turn === online.myIndex;
+  const turnName = snap.players[snap.turn].name;
+  if (snap.phaseUI === "finished") { clearInterval(duel.timer); return duelResult(); }
+  if (document.querySelector("#screen-duel-result:not(.hidden)")) show("screen-duel");
+  renderDuelPlayers();
+  $("duel-wheel-wrap").classList.toggle("hidden", !(snap.phaseUI === "spin" || snap.phaseUI === "wheel"));
+  $("duel-crown-wrap").classList.toggle("hidden", snap.phaseUI !== "chooseCrown");
+  $("duel-question-wrap").classList.toggle("hidden", !(snap.phaseUI === "question" || snap.phaseUI === "feedback"));
+  if (snap.phaseUI === "spin") {
+    clearInterval(duel.timer);
+    duelBanner(mine ? "你的回合" + (snap.streak ? "（連對 " + snap.streak + "）" : "") + "，按轉盤！"
+                    : "等 " + turnName + " 轉盤…");
+    $("btn-spin").disabled = !mine;
+    $("btn-spin").textContent = mine ? "轉盤！" : turnName + " 轉盤中…";
+  } else if (snap.phaseUI === "wheel") {
+    duelBanner(turnName + " 轉盤中…");
+    $("btn-spin").disabled = true;
+    $("btn-spin").textContent = "轉盤中…";
+    if (snap.spinId !== online.lastSpinId) {
+      online.lastSpinId = snap.spinId;
+      rotateWheelTo(snap.wheelSegment);
+    }
+  } else if (snap.phaseUI === "chooseCrown") {
+    duelBanner(mine ? "王冠挑戰！選一科來集皇冠" : turnName + " 王冠挑戰，選科目中…");
+    const box = $("duel-crown-choices");
+    box.innerHTML = "";
+    CATEGORIES.filter((c) => !snap.players[snap.turn].crowns.includes(c)).forEach((cat) => {
+      const btn = document.createElement("button");
+      btn.className = "crown-choice";
+      btn.style.background = CAT_COLORS[cat];
+      btn.innerHTML = '<span class="cat-icon">' + catIconSVG(cat) + "</span><span>" + cat + "</span>";
+      btn.disabled = !mine;
+      btn.addEventListener("click", () => onlineAction("chooseCrown", { category: cat }));
+      box.appendChild(btn);
+    });
+  } else if (snap.phaseUI === "question" || snap.phaseUI === "feedback") {
+    const q = QUESTIONS[snap.question.id];
+    const isCrown = snap.question.isCrown;
+    duelBanner(isCrown ? turnName + " 的王冠挑戰：" + snap.question.category + "！"
+                       : turnName + " 抽到【" + snap.question.category + "】" + (mine ? "" : "，等他作答…"));
+    const tag = $("duel-subject");
+    tag.textContent = (isCrown ? "王冠挑戰・" : "") + q.subject + "・" + q.scope;
+    tag.style.background = CAT_COLORS[snap.question.category];
+    $("duel-question").textContent = q.q;
+    const box = $("duel-options");
+    box.innerHTML = "";
+    const letters = ["A", "B", "C", "D"];
+    snap.question.order.forEach((optIdx, pos) => {
+      const btn = document.createElement("button");
+      btn.className = "option";
+      btn.textContent = letters[pos] + ". " + q.options[optIdx];
+      btn.disabled = !mine || snap.phaseUI === "feedback";
+      if (snap.feedback) {
+        if (pos === snap.feedback.correctPos) btn.classList.add("correct");
+        else if (pos === snap.feedback.picked) btn.classList.add("wrong");
+      }
+      btn.addEventListener("click", () => onlineAction("answer", { picked: pos }));
+      box.appendChild(btn);
+    });
+    const fb = $("duel-feedback");
+    if (snap.feedback) {
+      const f = snap.feedback;
+      const who = snap.players[f.player].name;
+      fb.className = "feedback " + (f.correct ? "good" : "bad");
+      fb.textContent = (f.picked < 0 ? "時間到！" : f.correct ? who + " 答對了！" : who + " 答錯了。") +
+        (f.correct ? "" : "正確答案：" + q.options[q.answer] + "。") + q.explain +
+        (f.crownWon ? " 集到【" + f.crownWon + "】皇冠！" : "");
+      if (f.crownWon && f.player === online.myIndex) confetti();
+      clearInterval(duel.timer);
+    } else {
+      fb.className = "feedback hidden";
+      const bar = $("duel-timer-bar");
+      clearInterval(duel.timer);
+      const tick = () => {
+        const remain = (snap.question.deadline - Date.now()) / 1000;
+        bar.style.width = Math.max(0, Math.min(100, remain / 20 * 100)) + "%";
+        bar.classList.toggle("low", remain <= 5);
+        if (remain <= 0) clearInterval(duel.timer);
+      };
+      tick();
+      duel.timer = setInterval(tick, 100);
+    }
+  }
+}
+function createRoom() {
+  if (typeof Peer === "undefined") {
+    onlineStatus("連線元件載入失敗，請檢查網路後重新整理頁面再試。");
+    return;
+  }
+  cleanupOnline();
+  const name = myOnlineName();
+  let attempts = 0;
+  const tryCreate = () => {
+    const code = makeRoomCode(Math.random);
+    const peer = new Peer(PEER_PREFIX + code.toLowerCase());
+    online = { role: "host", peer, conn: null, host: null, guest: null, code, myIndex: 0, lastSpinId: 0 };
+    onlineStatus("建立房間中…");
+    peer.on("open", () => {
+      $("room-code").textContent = code;
+      $("room-info").classList.remove("hidden");
+      onlineStatus("房間開好了！把房號或邀請連結給朋友，等他加入。");
+    });
+    peer.on("connection", (conn) => {
+      if (online.conn) { conn.close(); return; } // 一房只收一位客人
+      online.conn = conn;
+      online.host = createOnlineHost({
+        hostName: name, questions: QUESTIONS,
+        send: (msg) => { if (conn.open) conn.send(msg); },
+        onState: renderOnlineState
+      });
+      conn.on("open", () => beginOnlineDuel("host", 0));
+      conn.on("data", (msg) => {
+        if (msg && msg.type === "hello") online.host.start(String(msg.name || "客人").slice(0, 8));
+        else if (msg && msg.type === "action") online.host.handleAction(1, msg);
+      });
+      conn.on("close", () => onlineDisconnected("朋友已離線，對戰結束。可以重新建立或加入房間。"));
+      conn.on("error", () => onlineDisconnected("連線中斷，對戰結束。可以重新建立或加入房間。"));
+    });
+    peer.on("error", (err) => {
+      if (err && err.type === "unavailable-id" && attempts < 5) { attempts++; tryCreate(); }
+      else onlineStatus("建立房間失敗（" + (err && err.type ? err.type : "網路錯誤") + "），請檢查網路再試一次。");
+    });
+  };
+  tryCreate();
+}
+function joinRoom() {
+  if (typeof Peer === "undefined") {
+    onlineStatus("連線元件載入失敗，請檢查網路後重新整理頁面再試。");
+    return;
+  }
+  const code = $("join-code").value.trim().toUpperCase();
+  if (code.length !== 6) { onlineStatus("房號是 6 碼，請確認後再加入。"); return; }
+  cleanupOnline();
+  const name = myOnlineName();
+  const peer = new Peer();
+  online = { role: "guest", peer, conn: null, host: null, guest: null, code, myIndex: 1, lastSpinId: 0 };
+  onlineStatus("加入房間 " + code + " 中…");
+  peer.on("open", () => {
+    const conn = peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable: true });
+    online.conn = conn;
+    online.guest = createGuestSession({
+      send: (msg) => { if (conn.open) conn.send(msg); },
+      onState: renderOnlineState
+    });
+    conn.on("open", () => {
+      beginOnlineDuel("guest", 1);
+      conn.send({ type: "hello", name });
+    });
+    conn.on("data", (msg) => online.guest.receive(msg));
+    conn.on("close", () => onlineDisconnected("房主已離線，對戰結束。可以重新建立或加入房間。"));
+    conn.on("error", () => onlineDisconnected("連線中斷，對戰結束。可以重新建立或加入房間。"));
+  });
+  peer.on("error", (err) => {
+    if (err && err.type === "peer-unavailable") onlineStatus("找不到這個房間，請確認房號，或請朋友重新建立房間。");
+    else onlineStatus("連線失敗（" + (err && err.type ? err.type : "網路錯誤") + "），請檢查網路再試一次。");
+  });
+}
+
 // ---------- 初始化 ----------
 $("logo-crown").innerHTML = crownSVG();
 $("duel-result-crown").innerHTML = crownSVG();
@@ -589,14 +969,52 @@ $("result-avatar-ai").innerHTML = avatarSVG(true);
 renderCrownSlots($("home-crowns-player"), []);
 renderCrownSlots($("home-crowns-ai"), []);
 buildWheel();
-$("btn-duel").addEventListener("click", startDuel);
-$("btn-spin").addEventListener("click", spinWheel);
+$("btn-duel").addEventListener("click", () => startDuel("ai"));
+$("btn-local-duel").addEventListener("click", () => {
+  const n0 = $("local-name-0").value.trim().slice(0, 8) || "玩家1";
+  const n1 = $("local-name-1").value.trim().slice(0, 8) || "玩家2";
+  localStorage.setItem("xuece-king-local-names", JSON.stringify([n0, n1]));
+  startDuel("local", [n0, n1]);
+});
+$("btn-create-room").addEventListener("click", createRoom);
+$("btn-join-room").addEventListener("click", joinRoom);
+$("btn-copy-link").addEventListener("click", async () => {
+  if (!online || !online.code) return;
+  const link = location.origin + location.pathname + "?room=" + online.code;
+  try { await navigator.clipboard.writeText(link); onlineStatus("邀請連結已複製，貼給朋友就能加入！"); }
+  catch (e) { onlineStatus("複製失敗，請直接把房號 " + online.code + " 給朋友。"); }
+});
+$("btn-spin").addEventListener("click", () => {
+  if (duel && duel.mode === "online") onlineAction("spin");
+  else spinWheel();
+});
 $("btn-quit-duel").addEventListener("click", () => {
+  if (duel && duel.mode === "online") { cleanupOnline(); $("room-info").classList.add("hidden"); }
   if (duel) { duel.token++; clearDuelTimers(); }
+  $("handoff").classList.add("hidden");
   show("screen-start");
 });
-$("btn-duel-again").addEventListener("click", startDuel);
-$("btn-duel-home").addEventListener("click", () => show("screen-start"));
+$("btn-duel-again").addEventListener("click", () => {
+  if (duel && duel.mode === "online") { onlineAction("rematch"); duelBanner("已送出再戰，等待開始…"); }
+  else if (duel && duel.mode === "local") startDuel("local", [duel.state.players[0].name, duel.state.players[1].name]);
+  else startDuel("ai");
+});
+$("btn-duel-home").addEventListener("click", () => {
+  if (duel && duel.mode === "online") { cleanupOnline(); $("room-info").classList.add("hidden"); }
+  show("screen-start");
+});
+// 還原名字、處理邀請連結 ?room=CODE
+try {
+  const savedLocal = JSON.parse(localStorage.getItem("xuece-king-local-names") || "null");
+  if (savedLocal) { $("local-name-0").value = savedLocal[0] || ""; $("local-name-1").value = savedLocal[1] || ""; }
+  $("online-name").value = localStorage.getItem("xuece-king-online-name") || "";
+} catch (e) {}
+const roomParam = new URLSearchParams(location.search).get("room");
+if (roomParam) {
+  $("join-code").value = roomParam.toUpperCase().slice(0, 6);
+  onlineStatus("朋友邀請你對戰！填好名字後按「加入房間」。");
+  $("btn-join-room").scrollIntoView({ behavior: "smooth", block: "center" });
+}
 $("btn-start").addEventListener("click", startGame);
 $("btn-again").addEventListener("click", startGame);
 $("btn-home").addEventListener("click", () => show("screen-start"));

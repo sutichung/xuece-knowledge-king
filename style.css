@@ -104,3 +104,17 @@ h2{font-size:17px;color:#e6dcff;margin-top:4px}
 #confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
 .confetti-piece{position:absolute;top:-16px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110dvh) rotate(720deg);opacity:.9}}
+
+/* Multiplayer */
+.name-row{display:flex;gap:10px;align-items:center}
+.name-input{flex:1;min-width:0;padding:16px;font-size:18px;font-weight:700;text-align:center;border-radius:16px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.95);color:#2b1055;outline:none}
+.name-input:focus{border-color:#ffd54d}
+.name-input.wide{width:100%}
+.code-input{text-transform:uppercase;letter-spacing:3px}
+.join-btn{flex:1}
+.room-code-label{text-align:center;color:#e6dcff;font-weight:700}
+.room-code{text-align:center;font-size:44px;font-weight:900;letter-spacing:8px;color:#ffd54d}
+.online-status{text-align:center;color:#ffd54d;font-weight:700;line-height:1.6;min-height:24px}
+.handoff{position:fixed;inset:0;background:rgba(20,5,45,.96);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px}
+.handoff-card{display:flex;flex-direction:column;gap:18px;text-align:center;width:100%;max-width:420px}
+.handoff-small{color:#cbb8f5;font-size:17px;font-weight:700}

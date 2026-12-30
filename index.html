@@ -32,7 +32,35 @@
       </div>
     </div>
     <p class="rules">轉盤決定科目，答對繼續轉，連對 3 題或轉到王冠就能挑戰皇冠。先集滿 6 科皇冠的人獲勝！</p>
-    <button id="btn-duel" class="big-btn duel-btn">開始對戰</button>
+    <button id="btn-duel" class="big-btn duel-btn">開始對戰（vs 電腦）</button>
+
+    <div class="solo-box">
+      <h2>同手機雙人對戰</h2>
+      <p class="rules">兩個人輪流拿同一支手機，換人時會先跳交接畫面，題目不會被偷看。</p>
+      <div class="name-row">
+        <input id="local-name-0" class="name-input" maxlength="8" placeholder="玩家1" autocomplete="off">
+        <span class="vs-badge small">VS</span>
+        <input id="local-name-1" class="name-input" maxlength="8" placeholder="玩家2" autocomplete="off">
+      </div>
+      <button id="btn-local-duel" class="big-btn secondary">同手機雙人開始</button>
+    </div>
+
+    <div class="solo-box">
+      <h2>線上連線對戰</h2>
+      <p class="rules">開房間把連結或房號給朋友，朋友用自己手機加入就能對戰，不用註冊帳號。</p>
+      <input id="online-name" class="name-input wide" maxlength="8" placeholder="你的名字" autocomplete="off">
+      <button id="btn-create-room" class="big-btn secondary">建立房間</button>
+      <div id="room-info" class="hidden">
+        <p class="room-code-label">房號</p>
+        <p id="room-code" class="room-code"></p>
+        <button id="btn-copy-link" class="big-btn secondary">複製邀請連結</button>
+      </div>
+      <div class="name-row">
+        <input id="join-code" class="name-input code-input" maxlength="6" placeholder="輸入房號" autocomplete="off" autocapitalize="characters">
+        <button id="btn-join-room" class="big-btn secondary join-btn">加入房間</button>
+      </div>
+      <p id="online-status" class="online-status"></p>
+    </div>
 
     <div class="solo-box">
       <h2>單人練習</h2>
@@ -70,14 +98,14 @@
       <div class="duel-player" id="duel-player-0">
         <div class="avatar small" id="duel-avatar-0"></div>
         <div class="duel-player-info">
-          <div class="vs-name">你</div>
+          <div class="vs-name" id="duel-name-0">你</div>
           <div class="crown-slots" id="duel-crowns-0"></div>
         </div>
       </div>
       <div class="vs-badge small">VS</div>
       <div class="duel-player right" id="duel-player-1">
         <div class="duel-player-info">
-          <div class="vs-name">阿智</div>
+          <div class="vs-name" id="duel-name-1">阿智</div>
           <div class="crown-slots" id="duel-crowns-1"></div>
         </div>
         <div class="avatar small" id="duel-avatar-1"></div>
@@ -108,6 +136,13 @@
     </div>
 
     <button id="btn-quit-duel" class="quit-btn">離開對戰</button>
+    <div id="handoff" class="handoff hidden">
+      <div class="handoff-card">
+        <p class="handoff-small">手機交給下一位</p>
+        <h2 id="handoff-title">換玩家2</h2>
+        <button id="btn-handoff" class="big-btn duel-btn">我是玩家2，開始</button>
+      </div>
+    </div>
   </section>
 
   <!-- 對戰結果 -->
@@ -118,13 +153,13 @@
     <div class="vs-card">
       <div class="vs-player">
         <div class="avatar" id="result-avatar-player"></div>
-        <div class="vs-name">你</div>
+        <div class="vs-name" id="result-name-0">你</div>
         <div class="crown-slots" id="result-crowns-player"></div>
       </div>
       <div class="vs-badge">VS</div>
       <div class="vs-player">
         <div class="avatar" id="result-avatar-ai"></div>
-        <div class="vs-name">阿智</div>
+        <div class="vs-name" id="result-name-1">阿智</div>
         <div class="crown-slots" id="result-crowns-ai"></div>
       </div>
     </div>
@@ -164,6 +199,7 @@
     <button id="btn-home" class="big-btn secondary">換科目／模式</button>
   </section>
 </main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="questions.js"></script>
 <script src="app.js"></script>
 </body>
