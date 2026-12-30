@@ -66,7 +66,7 @@ for (const s of SUBJECTS) {
   const compact = qs.map(q => [scopes.indexOf(q.scope), units.indexOf(q.unit),
     diffs.indexOf(q.diff), q.hf ? 1 : 0, q.q, q.options, q.answer, q.explain]);
   const js = `window.QBANK=window.QBANK||{};QBANK[${JSON.stringify(s)}]=` + JSON.stringify(compact) +
-    `.map(a=>({subject:${JSON.stringify(s)},scope:${JSON.stringify(scopes)}[a[0]],unit:${JSON.stringify(units)}[a[1]],diff:${JSON.stringify(diffs)}[a[2]],hf:!!a[3],q:a[4],options:a[5],answer:a[6],explain:a[7]}));`;
+    `.map((a,i)=>({id:"${s}-"+i,subject:${JSON.stringify(s)},scope:${JSON.stringify(scopes)}[a[0]],unit:${JSON.stringify(units)}[a[1]],diff:${JSON.stringify(diffs)}[a[2]],hf:!!a[3],q:a[4],options:a[5],answer:a[6],explain:a[7]}));`;
   fs.writeFileSync(`q-${SLUGS[s]}.js`, js);
   console.log(`q-${SLUGS[s]}.js`, qs.length, "題", js.length, "bytes");
 }
@@ -79,7 +79,8 @@ console.log("pastpapers.js", past.length, "entries");
 // index.html：只內嵌 css + app（不含題庫）
 const html = fs.readFileSync("src/index.html", "utf8");
 const css = minCSS(fs.readFileSync("src/style.css", "utf8"));
-const js = `window.BANK_VERSION="${bankHash}";` + minJS(fs.readFileSync("src/app.js", "utf8"));
+const totals = Object.fromEntries(SUBJECTS.map(s => [s, all.filter(q => q.subject === s).length]));
+const js = `window.BANK_VERSION="${bankHash}";window.BANK_TOTALS=${JSON.stringify(totals)};` + minJS(fs.readFileSync("src/app.js", "utf8"));
 const out = minHTML(html)
   .replace('<link rel="stylesheet" href="style.css">', "<style>" + css + "</style>")
   .replace('<script src="app.js"></script>', "<script>" + js + "</script>");

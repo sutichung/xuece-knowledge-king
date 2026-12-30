@@ -176,5 +176,50 @@ function fakeClock() {
   book = M.mergeWrongBook(book, { type: "paper", year: 115, subject: "數學A", qnum: 3 });
   ok(book.length === 2 && book[0].type === "paper", "wrong book dedupe+newest first");
 }
+// 不重複發牌：整科發完零重複、跨場次未練先發、重置避開上一題
+{
+  const bank = { "國文": Array.from({ length: 46 }, (_, i) => ({ id: "國文-" + i, subject: "國文" })) };
+  const seen = { "國文": [] };
+  const d1 = M.createDealer(bank, seen, Math.random);
+  const dealt = Array.from({ length: 46 }, () => d1.draw("國文").id);
+  ok(new Set(dealt).size === 46, "full bank dealt with zero repeats");
+  ok(seen["國文"].length === 46, "seen persisted all 46");
+  // 下一張觸發重置一輪，且不等於上一張
+  const next = d1.draw("國文");
+  ok(next.id !== dealt[45], "reshuffle boundary avoids last question");
+  ok(seen["國文"].length === 1, "new cycle seen resets");
+  // 跨場次：已練一半，新 dealer 只發未練的
+  const seen2 = { "國文": bank["國文"].slice(0, 23).map(q => q.id) };
+  const d2 = M.createDealer(bank, seen2, Math.random);
+  const dealt2 = Array.from({ length: 23 }, () => d2.draw("國文").id);
+  ok(dealt2.every(id => !bank["國文"].slice(0, 23).some(q => q.id === id)),
+    "cross-session unseen first");
+  // 線上房主用 dealer 發牌不重複
+  const clock = fakeClock();
+  const qs = QUESTIONS.map((q, i) => ({ ...q, id: q.subject + "-" + i }));
+  const bySubject = {};
+  for (const q of qs) (bySubject[q.subject] = bySubject[q.subject] || []).push(q);
+  const seen3 = {}; Object.keys(bySubject).forEach(k => seen3[k] = []);
+  const host = M.createOnlineHost({ hostName: "房主", questions: qs,
+    dealer: M.createDealer(bySubject, seen3, Math.random),
+    now: clock.now, schedule: clock.schedule, cancel: clock.cancel,
+    send: () => {}, onState: () => {} });
+  host.start("客人");
+  const ids = new Set(); let guard = 0;
+  while (guard++ < 40) {
+    const snap = host.snapshot();
+    if (snap.phaseUI === "spin") { host.handleAction(snap.turn, { action: "spin" }); clock.advance(3400); }
+    else if (snap.phaseUI === "chooseCrown") {
+      const cat = M.CATEGORIES.find(c => !snap.players[snap.turn].crowns.includes(c));
+      host.handleAction(snap.turn, { action: "chooseCrown", category: cat });
+    } else if (snap.phaseUI === "question") {
+      ids.add(snap.question.id);
+      host.handleAction(snap.turn, { action: "answer", picked: 0 });
+      clock.advance(2900);
+    } else break;
+    if (host.snapshot().finished) break;
+  }
+  ok(ids.size >= 10, "online host dealt unique questions: " + ids.size);
+}
 console.log(`pass=${pass} fail=${fail}`);
 process.exit(fail ? 1 : 0);

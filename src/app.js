@@ -111,6 +111,48 @@ function mergeWrongBook(book, entry) {
   out.unshift(entry);
   return out.slice(0, 300);
 }
+// 不重複發牌：每科洗牌牌堆，未練過的先發；整科練完才重置一輪，重置時避開上一題
+function createDealer(bank, seen, rng, onSeen) {
+  rng = rng || Math.random;
+  const queues = {}, lastId = {};
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function buildQueue(subject) {
+    const all = bank[subject] || [];
+    const seenSet = new Set(seen[subject] || []);
+    let unseen = all.filter((q) => !seenSet.has(q.id));
+    if (!unseen.length && all.length) { // 整科練完，重置一輪
+      seen[subject] = [];
+      if (onSeen) onSeen(subject, null, true);
+      unseen = all.slice();
+    }
+    const queue = shuffled(unseen);
+    if (queue.length > 1 && queue[0].id === lastId[subject])
+      [queue[0], queue[1]] = [queue[1], queue[0]];
+    return queue;
+  }
+  return {
+    draw(subject) {
+      if (!queues[subject] || !queues[subject].length) queues[subject] = buildQueue(subject);
+      // 跳過在其他模式已被標記練過的題（牌堆建立後才標的）
+      let q = queues[subject].shift();
+      const seenSet = new Set(seen[subject] || []);
+      while (q && seenSet.has(q.id) && queues[subject].length) q = queues[subject].shift();
+      if (!q) { queues[subject] = buildQueue(subject); q = queues[subject].shift(); }
+      if (!q) return null;
+      lastId[subject] = q.id;
+      seen[subject] = [...new Set([...(seen[subject] || []), q.id])];
+      if (onSeen) onSeen(subject, q.id, false);
+      return q;
+    },
+    remaining(subject) { return queues[subject] ? queues[subject].length : null; }
+  };
+}
 // ---------- 純邏輯：線上連線（房主權威，傳輸層可替換以便測試） ----------
 function makeRoomCode(rng) {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 去掉易混淆的 I/L/O/0/1
@@ -158,6 +200,12 @@ function createOnlineHost(opts) {
   function later(fn, ms) { const t = schedule(fn, ms); timers.push(t); return t; }
   function clearTimers() { timers.forEach(cancel); timers = []; }
   function drawQuestion(category) {
+    if (opts.dealer) {
+      const subjects = [...new Set(questions.map((q) => q.subject))];
+      const subject = category === "綜合" ? subjects[Math.floor(rng() * subjects.length)] : category;
+      const q = opts.dealer.draw(subject);
+      return questions.findIndex((x) => x.id === q.id);
+    }
     let pool = questions.map((q, id) => ({ q, id }))
       .filter(({ q }) => category === "綜合" || q.subject === category);
     let fresh = pool.filter(({ id }) => !used.has(id));
@@ -252,7 +300,7 @@ function createGuestSession(opts) {
   };
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createAnswerSheet, sheetSummary, mergeWrongBook };
+  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, createAnswerSheet, sheetSummary, mergeWrongBook };
 }
 
 // ---------- 瀏覽器 UI ----------
@@ -287,6 +335,44 @@ function loadAllSubjects() {
     ONLINE_QUESTIONS = SUBJECTS.flatMap((s) => QBANK[s]);
     return ONLINE_QUESTIONS;
   });
+}
+// 已練紀錄（跨場次不重複）：localStorage 存每科練過的題目 id 與輪次
+function loadSeen() {
+  try { return JSON.parse(localStorage.getItem("xuece-king-seen") || "{}"); } catch (e) { return {}; }
+}
+let SEEN = loadSeen(); // {subject:{seen:[ids],cycle:n}} 或舊格式 {subject:[ids]}
+SUBJECTS.forEach((s) => {
+  if (Array.isArray(SEEN[s])) SEEN[s] = { seen: SEEN[s], cycle: 1 };
+  if (!SEEN[s]) SEEN[s] = { seen: [], cycle: 1 };
+});
+function saveSeen() { localStorage.setItem("xuece-king-seen", JSON.stringify(SEEN)); refreshSeenProgress(); }
+let dealer = null;
+function getDealer() {
+  if (!dealer) {
+    const seenIds = {};
+    SUBJECTS.forEach((s) => (seenIds[s] = SEEN[s].seen));
+    dealer = createDealer(QBANK, seenIds, Math.random, (subject, id, reset) => {
+      if (reset) { SEEN[subject].seen = []; SEEN[subject].cycle++; }
+      else if (id && !SEEN[subject].seen.includes(id)) SEEN[subject].seen.push(id);
+      saveSeen();
+    });
+    dealer._seenIds = seenIds;
+  }
+  return dealer;
+}
+function markSeen(q) {
+  if (!q || !q.id) return;
+  if (!SEEN[q.subject].seen.includes(q.id)) { SEEN[q.subject].seen.push(q.id); saveSeen(); }
+  if (dealer && dealer._seenIds && !dealer._seenIds[q.subject].includes(q.id))
+    dealer._seenIds[q.subject].push(q.id);
+}
+function refreshSeenProgress() {
+  const el = $("seen-progress");
+  if (!el || !window.BANK_TOTALS) return;
+  el.textContent = SUBJECTS.map((s) =>
+    s + "已練 " + SEEN[s].seen.length + "/" + window.BANK_TOTALS[s] +
+    (SEEN[s].cycle > 1 ? "（第" + SEEN[s].cycle + "輪）" : "")).join("・") +
+    "。練過的題目不會再出現，整科練完才重新洗牌。";
 }
 function diffLabel(q) {
   return ({ basic: "基礎", core: "核心", hard: "進階" }[q.diff] || "核心") + (q.hf ? "・高頻" : "");
@@ -480,12 +566,7 @@ function duelCrownChoosePhase(prefix) {
 }
 function drawDuelQuestion(category) {
   const subject = category === "綜合" ? (duel._mixedSubject || SUBJECTS.find((x) => QBANK[x])) : category;
-  let pool = QBANK[subject].slice();
-  let fresh = pool.filter((q) => !duel.used.has(q));
-  if (!fresh.length) { pool.forEach((q) => duel.used.delete(q)); fresh = pool; }
-  const q = fresh[Math.floor(Math.random() * fresh.length)];
-  duel.used.add(q);
-  return q;
+  return getDealer().draw(subject);
 }
 async function duelAsk(category, isCrown) {
   renderDuelPlayers();
@@ -617,6 +698,12 @@ function loadWrongBook() {
 function saveWrongBook(book) {
   localStorage.setItem("xuece-king-wrongbook", JSON.stringify(book));
   refreshWrongCount();
+refreshSeenProgress();
+$("btn-reset-seen").addEventListener("click", () => {
+  if (!confirm("重置題庫進度？所有科目已練紀錄會清空，題目會重新洗牌出現。錯題本不會被刪。")) return;
+  SUBJECTS.forEach((s) => (SEEN[s] = { seen: [], cycle: 1 }));
+  dealer = null; saveSeen();
+});
 }
 function addWrong(entry) { saveWrongBook(mergeWrongBook(loadWrongBook(), entry)); }
 function refreshWrongCount() {
@@ -671,19 +758,24 @@ function buildPool() {
   const pool = selectedSubject === "全部"
     ? SUBJECTS.flatMap((s) => QBANK[s] || [])
     : (QBANK[selectedSubject] || []).slice();
+  const unseenFirst = (arr) => {
+    const unseen = arr.filter((q) => !SEEN[q.subject].seen.includes(q.id));
+    const seen = arr.filter((q) => SEEN[q.subject].seen.includes(q.id));
+    return [...shuffle(unseen), ...shuffle(seen)];
+  };
   if (selectedMode === "sprint") {
-    // 考前衝刺：高頻 basic/core 優先，同級內洗牌
+    // 考前衝刺：高頻 basic/core 優先，同級內未練過的先出
     const grouped = sprintSort(pool);
     const out = [];
     let i = 0;
     while (i < grouped.length) {
       let j = i;
       while (j < grouped.length && grouped[j].hf === grouped[i].hf && grouped[j].diff === grouped[i].diff) j++;
-      out.push(...shuffle(grouped.slice(i, j))); i = j;
+      out.push(...unseenFirst(grouped.slice(i, j))); i = j;
     }
     return out;
   }
-  return shuffle(pool);
+  return unseenFirst(pool);
 }
 async function startGame() {
   const btn = $("btn-start");
@@ -718,6 +810,7 @@ function nextQuestion() {
   if (selectedMode === "timed" && Date.now() >= game.totalDeadline) return endGame();
   game.locked = false;
   const q = game.pool[game.index];
+  if (!game.isWrongReview) markSeen(q);
   game.currentOrder = shuffle(q.options.map((text, i) => ({ text, correct: i === q.answer })));
   $("quiz-progress").textContent =
     (selectedMode === "classic" || selectedMode === "sprint") ? "第 " + (game.index + 1) + " / " + game.pool.length + " 題"
@@ -934,6 +1027,9 @@ function renderOnlineState(snap) {
     });
   } else if (snap.phaseUI === "question" || snap.phaseUI === "feedback") {
     const q = ONLINE_QUESTIONS[snap.question.id];
+    if (online.lastQuestionId !== snap.question.id) {
+      online.lastQuestionId = snap.question.id; markSeen(q);
+    }
     const isCrown = snap.question.isCrown;
     duelBanner(isCrown ? turnName + " 的王冠挑戰：" + snap.question.category + "！"
                        : turnName + " 抽到【" + snap.question.category + "】" + (mine ? "" : "，等他作答…"));
@@ -1018,7 +1114,7 @@ async function createRoom() {
       if (online.conn) { conn.close(); return; } // 一房只收一位客人
       online.conn = conn;
       online.host = createOnlineHost({
-        hostName: name, questions: ONLINE_QUESTIONS,
+        hostName: name, questions: ONLINE_QUESTIONS, dealer: getDealer(),
         send: (msg) => { if (conn.open) conn.send(msg); },
         onState: renderOnlineState
       });
@@ -1284,7 +1380,7 @@ $("btn-wrong-sprint").addEventListener("click", () => {
   const wrongQs = loadWrongBook().filter((e) => e.type === "bank");
   if (!wrongQs.length) { alert("錯題本裡還沒有可重練的題目，先去練習或整卷挑戰。"); return; }
   selectedMode = "sprint"; selectedSubject = "全部";
-  game = { pool: wrongQs.slice(0, 20), index: 0, score: 0, correct: 0, answered: 0,
+  game = { isWrongReview: true, pool: wrongQs.slice(0, 20), index: 0, score: 0, correct: 0, answered: 0,
     streak: 0, bestStreak: 0, wrong: [], bySubject: {}, timer: null, deadline: 0,
     locked: false, totalDeadline: 0 };
   SUBJECTS.forEach((x) => (game.bySubject[x] = { right: 0, total: 0 }));
