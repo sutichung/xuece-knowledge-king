@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b1055">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>學測知識王</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="confetti" aria-hidden="true"></div>
+<main id="app">
+  <!-- 主畫面 -->
+  <section id="screen-start" class="screen">
+    <div class="logo-crown" id="logo-crown"></div>
+    <h1 class="logo">學測知識王</h1>
+    <p class="subtitle">大考中心 116 學測範圍・部定必修</p>
+
+    <div class="vs-card">
+      <div class="vs-player">
+        <div class="avatar" id="home-avatar-player"></div>
+        <div class="vs-name">你</div>
+        <div class="crown-slots" id="home-crowns-player"></div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="vs-player">
+        <div class="avatar" id="home-avatar-ai"></div>
+        <div class="vs-name">電腦對手・阿智</div>
+        <div class="crown-slots" id="home-crowns-ai"></div>
+      </div>
+    </div>
+    <p class="rules">轉盤決定科目，答對繼續轉，連對 3 題或轉到王冠就能挑戰皇冠。先集滿 6 科皇冠的人獲勝！</p>
+    <button id="btn-duel" class="big-btn duel-btn">開始對戰</button>
+
+    <div class="solo-box">
+      <h2>單人練習</h2>
+      <p id="best-score" class="best"></p>
+      <div class="chips" id="subject-chips">
+        <button class="chip selected" data-subject="全部">全部</button>
+        <button class="chip" data-subject="國文">國文</button>
+        <button class="chip" data-subject="英文">英文</button>
+        <button class="chip" data-subject="數學">數學</button>
+        <button class="chip" data-subject="社會">社會</button>
+        <button class="chip" data-subject="自然">自然</button>
+      </div>
+      <div class="modes" id="mode-list">
+        <button class="mode selected" data-mode="classic">
+          <span class="mode-name">經典 10 題</span>
+          <span class="mode-desc">每題 20 秒，答對得分＋連勝加成</span>
+        </button>
+        <button class="mode" data-mode="timed">
+          <span class="mode-name">限時挑戰</span>
+          <span class="mode-desc">60 秒內答越多越好</span>
+        </button>
+        <button class="mode" data-mode="streak">
+          <span class="mode-name">連勝模式</span>
+          <span class="mode-desc">每題 20 秒，答錯或逾時就結束</span>
+        </button>
+      </div>
+      <button id="btn-start" class="big-btn secondary">開始單人練習</button>
+    </div>
+    <p class="hint">手機可加入主畫面，像 App 一樣玩</p>
+  </section>
+
+  <!-- 對戰畫面 -->
+  <section id="screen-duel" class="screen hidden">
+    <div class="duel-top">
+      <div class="duel-player" id="duel-player-0">
+        <div class="avatar small" id="duel-avatar-0"></div>
+        <div class="duel-player-info">
+          <div class="vs-name">你</div>
+          <div class="crown-slots" id="duel-crowns-0"></div>
+        </div>
+      </div>
+      <div class="vs-badge small">VS</div>
+      <div class="duel-player right" id="duel-player-1">
+        <div class="duel-player-info">
+          <div class="vs-name">阿智</div>
+          <div class="crown-slots" id="duel-crowns-1"></div>
+        </div>
+        <div class="avatar small" id="duel-avatar-1"></div>
+      </div>
+    </div>
+    <div id="duel-banner" class="duel-banner"></div>
+
+    <div id="duel-wheel-wrap">
+      <div class="wheel-stage">
+        <div class="wheel-pointer"></div>
+        <div id="wheel"></div>
+        <div class="wheel-hub" id="wheel-hub"></div>
+      </div>
+      <button id="btn-spin" class="big-btn duel-btn">轉盤！</button>
+    </div>
+
+    <div id="duel-crown-wrap" class="hidden">
+      <p class="crown-choose-title">王冠挑戰！選一科你還沒有的皇冠</p>
+      <div id="duel-crown-choices" class="crown-choices"></div>
+    </div>
+
+    <div id="duel-question-wrap" class="hidden">
+      <div class="timer-track"><div id="duel-timer-bar"></div></div>
+      <div id="duel-subject" class="subject-tag"></div>
+      <div id="duel-question" class="question"></div>
+      <div id="duel-options" class="options"></div>
+      <div id="duel-feedback" class="feedback hidden"></div>
+    </div>
+
+    <button id="btn-quit-duel" class="quit-btn">離開對戰</button>
+  </section>
+
+  <!-- 對戰結果 -->
+  <section id="screen-duel-result" class="screen hidden">
+    <div class="logo-crown" id="duel-result-crown"></div>
+    <h1 id="duel-result-title"></h1>
+    <p id="duel-result-sub" class="subtitle"></p>
+    <div class="vs-card">
+      <div class="vs-player">
+        <div class="avatar" id="result-avatar-player"></div>
+        <div class="vs-name">你</div>
+        <div class="crown-slots" id="result-crowns-player"></div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="vs-player">
+        <div class="avatar" id="result-avatar-ai"></div>
+        <div class="vs-name">阿智</div>
+        <div class="crown-slots" id="result-crowns-ai"></div>
+      </div>
+    </div>
+    <div id="duel-result-stats" class="stats"></div>
+    <button id="btn-duel-again" class="big-btn duel-btn">再戰一場</button>
+    <button id="btn-duel-home" class="big-btn secondary">回主畫面</button>
+  </section>
+
+  <!-- 單人答題畫面 -->
+  <section id="screen-quiz" class="screen hidden">
+    <div class="quiz-top">
+      <span id="quiz-progress"></span>
+      <span id="quiz-streak"></span>
+      <span id="quiz-score"></span>
+    </div>
+    <div class="timer-track"><div id="timer-bar"></div></div>
+    <div id="quiz-subject" class="subject-tag"></div>
+    <div id="quiz-question" class="question"></div>
+    <div id="quiz-options" class="options"></div>
+    <div id="quiz-feedback" class="feedback hidden"></div>
+    <button id="btn-next" class="big-btn hidden">下一題</button>
+  </section>
+
+  <!-- 單人結果畫面 -->
+  <section id="screen-result" class="screen hidden">
+    <div class="crown" id="result-emoji"></div>
+    <h1 id="result-title"></h1>
+    <p id="result-score" class="result-score"></p>
+    <div id="result-stats" class="stats"></div>
+    <h2>各科表現</h2>
+    <div id="result-subjects" class="stats"></div>
+    <div id="result-review-wrap">
+      <h2>錯題回顧</h2>
+      <div id="result-review"></div>
+    </div>
+    <button id="btn-again" class="big-btn">再玩一次</button>
+    <button id="btn-home" class="big-btn secondary">換科目／模式</button>
+  </section>
+</main>
+<script src="questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
