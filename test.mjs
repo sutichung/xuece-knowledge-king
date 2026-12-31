@@ -296,15 +296,15 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(html.includes("歷屆逐題練習（108–115）") && html.includes("國文專區"), "home blocks renamed + gz");
   ok(fs.existsSync(new URL("./pastpapers.js", import.meta.url)), "pastpapers.js data retained");
   const gz = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8"));
-  ok(gz.questions.length >= 120, "gz questions >=120, got " + gz.questions.length);
+  ok(gz.questions.length >= 300, "gz questions >=300, got " + gz.questions.length);
   const cats = {};
   for (const q of gz.questions) cats[q[0]] = (cats[q[0]] || 0) + 1;
-  for (const c of ["形音義","古文15","國學常識","諸子百家","修辭文法","文學流派","應用文","閱讀推論"])
+  for (const c of ["形音義","成語","文言詞義","古文15","國學常識","諸子百家","修辭文法","文學流派","現代文學","韻文詩詞","應用文","閱讀推論"])
     ok(cats[c] >= 10, "gz cat " + c + " >=10, got " + cats[c]);
   ok(gz.questions.every(q => q[2].length === 4 && new Set(q[2]).size === 4 && q[3] >= 0 && q[3] < 4 && q[4]),
     "gz question shape");
   ok(new Set(gz.questions.map(q => q[1])).size === gz.questions.length, "gz no duplicate questions");
-  ok(gz.writing.length >= 6, "gz writing >=6");
+  ok(gz.writing.length >= 12, "gz writing >=12");
   const win = {};
   new Function("window", fs.readFileSync(new URL("./gz-chinese.js", import.meta.url), "utf8"))(win);
   ok(win.GZBANK.length === gz.questions.length && win.GZWRITING.length === gz.writing.length,
@@ -316,6 +316,12 @@ console.log(`pass=${pass} fail=${fail}`);
   // 國文專區不重複：已練紀錄 + 未練優先
   ok(app.includes("xuece-king-gz-seen") && gzSection.includes("unseen.concat(rest)"),
     "gz seen-record unseen-first");
+  // 全部模式混洗：gzPool 全部=全池，startGzQuiz 對全池 shuffle（分類交錯）
+  ok(gzSection.includes('gzCat === "全部"') && gzSection.includes("shuffle(pool.filter"),
+    "gz all-cats mixed shuffle");
+  ok(html.includes("claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-bank") &&
+     html.includes("claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-words"),
+    "gz teacher site links");
 }
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

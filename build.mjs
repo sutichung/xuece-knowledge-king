@@ -103,9 +103,9 @@ console.log("past total", pastTotal);
 
 // 國文專區（原創題，懶載入；不進首載）
 const gzData = JSON.parse(fs.readFileSync("src/chinese-zone.json", "utf8"));
-const gzCats = ["形音義", "古文15", "國學常識", "諸子百家", "修辭文法", "文學流派", "應用文", "閱讀推論"];
-if (!Array.isArray(gzData.questions) || gzData.questions.length < 120)
-  throw new Error("chinese-zone questions <120");
+const gzCats = ["形音義", "成語", "文言詞義", "古文15", "國學常識", "諸子百家", "修辭文法", "文學流派", "現代文學", "韻文詩詞", "應用文", "閱讀推論"];
+if (!Array.isArray(gzData.questions) || gzData.questions.length < 300)
+  throw new Error("chinese-zone questions <300");
 const gzSeen = new Set();
 const gzQuestions = gzData.questions.map((a, i) => {
   const [cat, q, options, answer, explain] = a;
@@ -118,8 +118,8 @@ const gzQuestions = gzData.questions.map((a, i) => {
 });
 for (const c of gzCats)
   if (!gzQuestions.some(q => q.cat === c)) throw new Error("gz cat empty " + c);
-if (!Array.isArray(gzData.writing) || gzData.writing.length < 6)
-  throw new Error("chinese-zone writing <6");
+if (!Array.isArray(gzData.writing) || gzData.writing.length < 12)
+  throw new Error("chinese-zone writing <12");
 const gzWriting = gzData.writing.map(a => ({ kind: a[0], prompt: a[1], guide: a[2] }));
 const gzHash = crypto.createHash("sha256").update(JSON.stringify(gzData)).digest("hex").slice(0, 8);
 fs.writeFileSync("gz-chinese.js",

@@ -1434,7 +1434,7 @@ function gradePastQuestion() {
 }
 
 // ---------- 國文專區（原創題，懶載入 gz-chinese.js） ----------
-const GZ_CATS = ["全部", "形音義", "古文15", "國學常識", "諸子百家", "修辭文法", "文學流派", "應用文", "閱讀推論"];
+const GZ_CATS = ["全部", "形音義", "成語", "文言詞義", "古文15", "國學常識", "諸子百家", "修辭文法", "文學流派", "現代文學", "韻文詩詞", "應用文", "閱讀推論"];
 let gzCat = "全部", gzLoaded = false, gzQuiz = null;
 function loadGzData() {
   if (gzLoaded && window.GZBANK) return Promise.resolve();
