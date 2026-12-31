@@ -409,20 +409,49 @@ function diffLabel(q) {
   return ({ basic: "基礎", core: "核心", hard: "進階" }[q.diff] || "核心") + (q.hf ? "・高頻" : "");
 }
 
-// 自動結算：正確率→百分制→估計級分(15級分粗估)→五標位置估計（非大考中心正式標準）
-function scoreEstimate(right, total) {
+// 自動結算：依當年考試五標對照。五標表來源：大考中心各學年度「各科成績標準一覽表」
+// （經公視/TVBS/今周刊/Arete 等整理交叉核對，2026-12-31 查證；113數A後標採多數來源5級分）
+// 順序：[頂標,前標,均標,後標,底標]（級分）。108-110數學為單一科，111起分數A/數B。
+const FIVE_STANDARDS = {
+  108:{國文:[13,13,11,9,8],英文:[14,13,10,5,4],數學:[14,12,9,5,4],社會:[13,12,10,9,7],自然:[13,11,8,6,5]},
+  109:{國文:[13,13,11,9,8],英文:[14,12,9,6,4],數學:[14,13,9,5,4],社會:[13,12,10,8,7],自然:[13,11,8,6,5]},
+  110:{國文:[13,12,11,9,8],英文:[13,12,8,5,4],數學:[11,9,6,4,3],社會:[13,12,10,8,7],自然:[13,12,8,6,5]},
+  111:{國文:[13,12,10,9,7],英文:[13,12,8,5,4],數學A:[10,8,6,4,3],數學B:[13,11,8,4,3],社會:[13,12,11,9,7],自然:[14,12,10,7,5]},
+  112:{國文:[13,12,11,9,8],英文:[13,11,8,5,4],數學A:[11,9,7,5,4],數學B:[12,10,7,4,3],社會:[12,11,9,8,6],自然:[13,11,9,6,5]},
+  113:{國文:[13,12,11,9,8],英文:[13,11,8,5,3],數學A:[12,10,7,5,3],數學B:[12,9,6,4,3],社會:[13,12,10,8,6],自然:[13,12,9,6,5]},
+  114:{國文:[13,12,10,9,7],英文:[13,11,8,4,3],數學A:[11,9,6,4,3],數學B:[12,10,6,4,3],社會:[13,12,10,8,7],自然:[13,12,9,7,5]},
+  115:{國文:[13,12,10,9,7],英文:[13,11,8,5,3],數學A:[12,10,8,5,4],數學B:[11,9,5,3,2],社會:[13,12,10,8,7],自然:[13,12,9,7,5]}
+};
+function standardsFor(year, subject) {
+  const y = FIVE_STANDARDS[year] ? year : 115;
+  let subj = subject || "國文";
+  if (subj === "國綜" || subj === "國寫" || subj === "國文（選擇題）" || subj === "全部") subj = "國文";
+  if (subj === "數學" || subj === "數學（舊制）") subj = y >= 111 ? "數學A" : "數學";
+  const table = FIVE_STANDARDS[y][subj] || FIVE_STANDARDS[y]["國文"];
+  return { year: y, subject: subj, table };
+}
+function bandForGrade(grade, table) {
+  const names = ["頂標", "前標", "均標", "後標", "底標"];
+  for (let i = 0; i < 5; i++) if (grade >= table[i]) return names[i];
+  return "未達底標";
+}
+function scoreEstimate(right, total, ctx) {
   const pct = total > 0 ? Math.round((right / total) * 100) : 0;
   const cuts = [[92,15],[88,14],[84,13],[79,12],[74,11],[68,10],[62,9],[55,8],[48,7],[41,6],[34,5],[27,4],[20,3],[12,2],[1,1]];
   let grade = 0;
   for (const [min, g] of cuts) if (pct >= min) { grade = g; break; }
-  const band = grade >= 13 ? "頂標" : grade >= 11 ? "前標" : grade >= 8 ? "均標" : grade >= 5 ? "後標" : "底標";
-  return { right, total, pct, score100: pct, grade, band };
+  const std = standardsFor(ctx && ctx.year, ctx && ctx.subject);
+  return { right, total, pct, score100: pct, grade,
+    band: bandForGrade(grade, std.table), stdYear: std.year, stdSubject: std.subject, stdTable: std.table };
 }
-function scoreSummaryText(right, total) {
-  const s = scoreEstimate(right, total);
+function scoreSummaryText(right, total, ctx) {
+  const s = scoreEstimate(right, total, ctx);
+  const t = s.stdTable;
   return "自動結算：答對 " + s.right + " / " + s.total + " 題，正確率 " + s.pct +
     "%，換算 " + s.score100 + " 分（百分制），估計級分 " + s.grade +
-    " 級分，五標位置估計：" + s.band + "（估計，非大考中心正式標準）";
+    " 級分；依 " + s.stdYear + " 年" + s.stdSubject + "五標（頂" + t[0] + "・前" + t[1] +
+    "・均" + t[2] + "・後" + t[3] + "・底" + t[4] + "）對照估計落點：" + s.band +
+    "（正確率換算為近似，非選/權重未計，非正式成績）";
 }
 function shuffle(arr) {
   const a = arr.slice();
@@ -984,7 +1013,7 @@ function endGame() {
   };
   $("result-stats").innerHTML = "";
   addRow($("result-stats"), "答對題數", game.correct + " / " + game.answered);
-  addRow($("result-stats"), "自動結算", scoreSummaryText(game.correct, game.answered).replace("自動結算：", ""));
+  addRow($("result-stats"), "自動結算", scoreSummaryText(game.correct, game.answered, { year: 115, subject: selectedSubject }).replace("自動結算：", ""));
   addRow($("result-stats"), "最高連勝", game.bestStreak + " 連勝");
   addRow($("result-stats"), "科目", selectedSubject);
   addRow($("result-stats"), "模式", { classic: "經典 10 題", timed: "限時挑戰", streak: "連勝模式", sprint: "考前衝刺 20 題" }[selectedMode]);
@@ -1336,7 +1365,7 @@ function pastSourceLabel(q) {
 function nextPastQuestion() {
   const pq = pastQuiz;
   if (!pq || pq.index >= pq.queue.length) {
-    $("pq-question").textContent = "這一卷練完了！" + scoreSummaryText(pq.right, pq.graded) +
+    $("pq-question").textContent = "這一卷練完了！" + scoreSummaryText(pq.right, pq.graded, { year: pq.entry.year, subject: pq.entry.subject }) +
       "（非選擇題不計分）。回歷屆逐題練習選下一卷，或重進這一卷會先出沒練過的。";
     $("pq-options").innerHTML = ""; $("pq-passage").classList.add("hidden");
     $("pq-figure").classList.add("hidden"); $("pq-fill").classList.add("hidden");
@@ -1518,7 +1547,7 @@ function startGzQuiz() {
 function nextGzQuestion() {
   const gz = gzQuiz;
   if (!gz || gz.index >= gz.queue.length) {
-    $("gz-question").textContent = "這一類練完了！" + scoreSummaryText(gz.right, gz.graded) + "。換個分類繼續，或回主畫面。";
+    $("gz-question").textContent = "這一類練完了！" + scoreSummaryText(gz.right, gz.graded, { year: 115, subject: "國文" }) + "。換個分類繼續，或回主畫面。";
     $("gz-options").innerHTML = ""; $("gz-feedback").classList.add("hidden");
     $("gz-next").classList.add("hidden"); $("gz-count").textContent = "完成";
     refreshGzProgress(); return;

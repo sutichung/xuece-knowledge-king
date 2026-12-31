@@ -322,16 +322,25 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(html.includes("claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-bank") &&
      html.includes("claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-words"),
     "gz teacher site links");
-  // 自動結算邊界：0% / 100% / 五標估計標示
-  const fnSrc = app.slice(app.indexOf("function scoreEstimate"), app.indexOf("function shuffle(arr)"));
+  // 自動結算：依當年五標查表 + 邊界
+  const fnSrc = app.slice(app.indexOf("const FIVE_STANDARDS"), app.indexOf("function shuffle(arr)"));
   const scoreEstimate = new Function(fnSrc + "; return scoreEstimate;")();
-  const s0 = scoreEstimate(0, 20), s100 = scoreEstimate(20, 20), sMid = scoreEstimate(10, 20);
-  ok(s0.pct === 0 && s0.grade === 0 && s0.band === "底標", "score 0% boundary");
-  ok(s100.pct === 100 && s100.score100 === 100 && s100.grade === 15 && s100.band === "頂標", "score 100% boundary");
-  ok(sMid.pct === 50 && sMid.grade >= 1 && sMid.grade <= 15, "score mid");
-  ok(app.includes("非大考中心正式標準") && app.includes("scoreSummaryText(game.correct") &&
-     app.includes("scoreSummaryText(gz.right") && app.includes("scoreSummaryText(pq.right"),
-    "auto score in solo/gz/past");
+  const s0 = scoreEstimate(0, 20, { year: 115, subject: "國文" });
+  const s100 = scoreEstimate(20, 20, { year: 115, subject: "國文" });
+  ok(s0.pct === 0 && s0.grade === 0 && s0.band === "未達底標", "score 0% boundary");
+  ok(s100.pct === 100 && s100.grade === 15 && s100.band === "頂標", "score 100% boundary");
+  // 當年查表：108英文頂標14 vs 115英文頂標13；同級分13在108只達前標、115達頂標
+  const e108 = scoreEstimate(17, 20, { year: 108, subject: "英文" }); // 85% -> 13級
+  const e115 = scoreEstimate(17, 20, { year: 115, subject: "英文" });
+  ok(e108.grade === 13 && e108.band === "前標" && e108.stdTable[0] === 14, "108 english standards");
+  ok(e115.grade === 13 && e115.band === "頂標" && e115.stdTable[0] === 13, "115 english standards");
+  // 舊制數學/國綜名稱正規化
+  ok(scoreEstimate(10, 20, { year: 110, subject: "數學（舊制）" }).stdSubject === "數學", "old math normalize");
+  ok(scoreEstimate(10, 20, { year: 114, subject: "國綜" }).stdSubject === "國文", "guozong normalize");
+  ok(scoreEstimate(10, 20, { year: 115, subject: "數學" }).stdSubject === "數學A", "mathA normalize");
+  ok(app.includes("依 ") && app.includes("五標（頂") && app.includes("對照估計落點") &&
+     app.includes("pq.entry.year") && app.includes('year: 115, subject: "國文"'),
+    "score by year standards wired");
 }
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);
