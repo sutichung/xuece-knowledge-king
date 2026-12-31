@@ -1,4 +1,4 @@
-// 建置：index.html 只內嵌樣式+程式（首載輕量）；題庫分科懶載入 q-*.js；歷屆清單 pastpapers.js
+// 建置：index.html 只內嵌樣式+程式（首載輕量）；題庫分科懶載入 q-*.js；國文專區 gz-chinese.js；歷屆清單 pastpapers.js（資料保留）
 // 用法：node build.mjs
 import fs from "fs";
 import crypto from "crypto";
@@ -101,11 +101,36 @@ for (const slug of PAST_SLUGS) {
 }
 console.log("past total", pastTotal);
 
+// 國文專區（原創題，懶載入；不進首載）
+const gzData = JSON.parse(fs.readFileSync("src/chinese-zone.json", "utf8"));
+const gzCats = ["形音義", "古文15", "國學常識", "諸子百家", "修辭文法", "文學流派", "應用文", "閱讀推論"];
+if (!Array.isArray(gzData.questions) || gzData.questions.length < 120)
+  throw new Error("chinese-zone questions <120");
+const gzSeen = new Set();
+const gzQuestions = gzData.questions.map((a, i) => {
+  const [cat, q, options, answer, explain] = a;
+  if (!gzCats.includes(cat) || !q || !Array.isArray(options) || options.length !== 4 ||
+      new Set(options).size !== 4 || !(answer >= 0 && answer < 4) || !explain)
+    throw new Error("bad gz question " + i);
+  if (gzSeen.has(q)) throw new Error("duplicate gz question " + q);
+  gzSeen.add(q);
+  return { id: "gz-" + i, cat, q, options, answer, explain };
+});
+for (const c of gzCats)
+  if (!gzQuestions.some(q => q.cat === c)) throw new Error("gz cat empty " + c);
+if (!Array.isArray(gzData.writing) || gzData.writing.length < 6)
+  throw new Error("chinese-zone writing <6");
+const gzWriting = gzData.writing.map(a => ({ kind: a[0], prompt: a[1], guide: a[2] }));
+const gzHash = crypto.createHash("sha256").update(JSON.stringify(gzData)).digest("hex").slice(0, 8);
+fs.writeFileSync("gz-chinese.js",
+  "window.GZBANK=" + JSON.stringify(gzQuestions) + ";window.GZWRITING=" + JSON.stringify(gzWriting) + ";");
+console.log("gz-chinese.js", gzQuestions.length, "題 + 國寫", gzWriting.length, "題");
+
 // index.html：只內嵌 css + app（不含題庫）
 const html = fs.readFileSync("src/index.html", "utf8");
 const css = minCSS(fs.readFileSync("src/style.css", "utf8"));
 const totals = Object.fromEntries(SUBJECTS.map(s => [s, all.filter(q => q.subject === s).length]));
-const js = `window.BANK_VERSION="${bankHash}-p${pastTotal}";window.PAST_COUNTS=${JSON.stringify(pastCounts)};window.BANK_TOTALS=${JSON.stringify(totals)};` + minJS(fs.readFileSync("src/app.js", "utf8"));
+const js = `window.BANK_VERSION="${bankHash}-p${pastTotal}-gz${gzHash}";window.PAST_COUNTS=${JSON.stringify(pastCounts)};window.BANK_TOTALS=${JSON.stringify(totals)};` + minJS(fs.readFileSync("src/app.js", "utf8"));
 const out = minHTML(html)
   .replace('<link rel="stylesheet" href="style.css">', "<style>" + css + "</style>")
   .replace('<script src="app.js"></script>', "<script>" + js + "</script>");

@@ -162,14 +162,8 @@ function fakeClock() {
   ok(disconnected, "disconnect handler fires");
   ok(/^[A-HJ-KM-NP-Z2-9]{6}$/.test(M.makeRoomCode(Math.random)), "room code format");
 }
-// 歷屆整卷劃卡 + 錯題本
+// 錯題本（舊整卷紀錄仍可讀，資料不刪）
 {
-  const sheet = M.createAnswerSheet(5);
-  sheet.marks = [0, 1, 2, -1, 4];
-  sheet.judged = [true, false, true, null, false];
-  const sum = M.sheetSummary(sheet);
-  ok(sum.right === 2 && sum.wrong === 2 && sum.blank === 1 && sum.rate === 50, "sheet summary");
-  ok(JSON.stringify(sum.wrongNums) === "[2,5]", "sheet wrong nums");
   let book = [];
   book = M.mergeWrongBook(book, { type: "paper", year: 115, subject: "數學A", qnum: 3 });
   book = M.mergeWrongBook(book, { type: "bank", q: "題目甲" });
@@ -288,6 +282,40 @@ console.log(`pass=${pass} fail=${fail}`);
   new Function("window", qjs)(win);
   ok(Array.isArray(win.QBANK["數學"]) && win.QBANK["數學"].length > 0,
     "q-math populates window.QBANK in isolated scope");
+}
+
+// 整卷模式已刪、資料保留 + 國文專區（無限時、不重複）
+{
+  const html = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  const app = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  const built = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  for (const [name, src] of [["src/index.html", html], ["src/app.js", app], ["index.html", built]]) {
+    ok(!src.includes("整份試題") && !src.includes("整卷劃卡") && !src.includes("screen-paper"),
+      name + " no whole-paper mode");
+  }
+  ok(html.includes("歷屆逐題練習（108–115）") && html.includes("國文專區"), "home blocks renamed + gz");
+  ok(fs.existsSync(new URL("./pastpapers.js", import.meta.url)), "pastpapers.js data retained");
+  const gz = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8"));
+  ok(gz.questions.length >= 120, "gz questions >=120, got " + gz.questions.length);
+  const cats = {};
+  for (const q of gz.questions) cats[q[0]] = (cats[q[0]] || 0) + 1;
+  for (const c of ["形音義","古文15","國學常識","諸子百家","修辭文法","文學流派","應用文","閱讀推論"])
+    ok(cats[c] >= 10, "gz cat " + c + " >=10, got " + cats[c]);
+  ok(gz.questions.every(q => q[2].length === 4 && new Set(q[2]).size === 4 && q[3] >= 0 && q[3] < 4 && q[4]),
+    "gz question shape");
+  ok(new Set(gz.questions.map(q => q[1])).size === gz.questions.length, "gz no duplicate questions");
+  ok(gz.writing.length >= 6, "gz writing >=6");
+  const win = {};
+  new Function("window", fs.readFileSync(new URL("./gz-chinese.js", import.meta.url), "utf8"))(win);
+  ok(win.GZBANK.length === gz.questions.length && win.GZWRITING.length === gz.writing.length,
+    "gz-chinese.js lazy data loads");
+  // 國文專區不限時間：gz 區段不得有計時器/逾時判錯
+  const gzSection = app.slice(app.indexOf("國文專區（原創題"), app.indexOf("// ---------- 初始化"));
+  ok(gzSection.length > 500 && !/setInterval|setTimeout|deadline|逾時|倒數/.test(gzSection),
+    "gz has no timer/timeout");
+  // 國文專區不重複：已練紀錄 + 未練優先
+  ok(app.includes("xuece-king-gz-seen") && gzSection.includes("unseen.concat(rest)"),
+    "gz seen-record unseen-first");
 }
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

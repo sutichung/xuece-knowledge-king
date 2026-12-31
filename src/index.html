@@ -94,9 +94,14 @@
       <button id="btn-start" class="big-btn secondary">開始單人練習</button>
     </div>
     <div class="solo-box">
-      <h2>歷屆挑戰（108–115 整份試題）</h2>
-      <p class="rules">108–115 學測整份官方試題＋參考答案整合進遊戲：整卷計時劃卡、交卷對答案、錯題自動入本；111 年起新制跟你考的一樣，108–110 舊制練基本功。PDF 點了才載入（慢速網路請稍等）。</p>
-      <button id="btn-past" class="big-btn secondary">開始歷屆挑戰</button>
+      <h2>國文專區</h2>
+      <p class="rules">依課堂篇目與學測分類整理的國文特訓：形音義、古文15、國學常識、諸子百家、修辭文法、文學流派、應用文、閱讀推論，逐題作答馬上判對錯；另有國寫知性／情意題目與寫作指引。練過的不重複出，答錯自動進錯題本。</p>
+      <button id="btn-gz" class="big-btn secondary">進入國文專區</button>
+    </div>
+    <div class="solo-box">
+      <h2>歷屆逐題練習（108–115）</h2>
+      <p class="rules">108–115 學測歷屆真題逐題整合進遊戲：題目和選項都在系統裡，點選項馬上判對錯，答錯自動進錯題本；111 年起新制跟你考的一樣，108–110 舊制練基本功。練過的不重複出。</p>
+      <button id="btn-past" class="big-btn secondary">開始歷屆逐題練習</button>
     </div>
     <div class="solo-box">
       <h2>錯題本</h2>
@@ -218,10 +223,34 @@
     <button id="btn-again" class="big-btn">再玩一次</button>
     <button id="btn-home" class="big-btn secondary">換科目／模式</button>
   </section>
-  <!-- 歷屆挑戰 -->
+  <!-- 國文專區 -->
+  <section id="screen-gz" class="screen hidden">
+    <h1>國文專區</h1>
+    <p class="subtitle">課堂篇目＋學測分類特訓，逐題作答馬上判對錯。選分類開始，練過的不重複出，答錯自動進錯題本。</p>
+    <div class="chips" id="gz-chips"></div>
+    <p id="gz-progress" class="rules"></p>
+    <button id="btn-gz-start" class="big-btn duel-btn">開始練習</button>
+    <div id="gz-quiz" class="hidden">
+      <div class="quiz-top">
+        <span id="gz-count"></span>
+        <span id="gz-score"></span>
+      </div>
+      <div id="gz-cat" class="subject-tag"></div>
+      <div id="gz-question" class="question"></div>
+      <div id="gz-options" class="options"></div>
+      <div id="gz-feedback" class="feedback hidden"></div>
+      <button id="gz-next" class="big-btn hidden">下一題</button>
+    </div>
+    <h2>國寫練習（不計分）</h2>
+    <p class="subtitle">知性題與情意題題目＋寫作指引，自己計時寫，寫完對照指引檢查。</p>
+    <div id="gz-writing"></div>
+    <button id="btn-gz-home" class="big-btn secondary">回主畫面</button>
+  </section>
+
+  <!-- 歷屆逐題練習 -->
   <section id="screen-past" class="screen hidden">
-    <h1>歷屆挑戰</h1>
-    <p class="subtitle">108–115 歷屆真題直接在遊戲裡一題一題練，選項和官方答案都整合好了（出處：大考中心）。練過的不重複出。「整卷劃卡」是計時寫整份的輔助模式。</p>
+    <h1>歷屆逐題練習</h1>
+    <p class="subtitle">108–115 歷屆真題直接在遊戲裡一題一題練，選項和官方答案都整合好了（出處：大考中心）。練過的不重複出。</p>
     <div id="past-list"></div>
     <button id="btn-past-home" class="big-btn secondary">回主畫面</button>
   </section>
@@ -247,23 +276,6 @@
     <button id="pq-quit" class="quit-btn">離開歷屆練習</button>
   </section>
 
-  <!-- 整卷挑戰 -->
-  <section id="screen-paper" class="screen hidden">
-    <h1 id="paper-title"></h1>
-    <p id="paper-timer" class="subtitle"></p>
-    <p id="paper-note" class="rules"></p>
-    <a id="paper-open" class="big-btn secondary past-open" target="_blank" rel="noopener">開啟整份試題（官方 PDF）</a>
-    <iframe id="paper-frame" title="歷屆試題" loading="lazy"></iframe>
-    <div class="name-row">
-      <span class="rules">題數</span>
-      <input id="paper-qcount" class="name-input" type="number" min="1" max="100">
-    </div>
-    <div id="paper-sheet"></div>
-    <p id="paper-result" class="feedback good hidden"></p>
-    <button id="btn-paper-submit" class="big-btn duel-btn">交卷對答案</button>
-    <button id="btn-paper-finish" class="big-btn duel-btn hidden">完成結算</button>
-    <button id="btn-paper-home" class="big-btn secondary">回歷屆挑戰</button>
-  </section>
 
   <!-- 錯題本 -->
   <section id="screen-wrong" class="screen hidden">

@@ -78,7 +78,6 @@ function duelAnswer(state, correct) {
   ev.finished = state.finished; ev.winner = state.winner;
   return ev;
 }
-// 歷屆整卷劃卡：marks[i] = 選的選項(0-4)或-1；judged[i] = true答對/false答錯/null未判
 // 考前衝刺排序：高頻優先，basic 先於 core 先於 hard（同級保持原順序）
 function sprintSort(questions) {
   const rank = { basic: 0, core: 1, hard: 2 };
@@ -88,19 +87,6 @@ function sprintSort(questions) {
     const d = (rank[a.q.diff] ?? 1) - (rank[b.q.diff] ?? 1);
     return d || a.i - b.i;
   }).map((x) => x.q);
-}
-function createAnswerSheet(n) {
-  return { n, marks: Array(n).fill(-1), judged: Array(n).fill(null) };
-}
-function sheetSummary(sheet) {
-  let right = 0, wrong = 0, blank = 0; const wrongNums = [];
-  sheet.judged.forEach((j, i) => {
-    if (j === true) right++;
-    else if (j === false) { wrong++; wrongNums.push(i + 1); }
-    else blank++;
-  });
-  return { right, wrong, blank, wrongNums,
-    rate: right + wrong ? Math.round(right / (right + wrong) * 100) : 0 };
 }
 function mergeWrongBook(book, entry) {
   const keyOf = (e) => e.type === "paper"
@@ -315,7 +301,7 @@ function loadWithRetry(attemptFn, opts) {
   return run();
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, createAnswerSheet, sheetSummary, mergeWrongBook, loadWithRetry };
+  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, mergeWrongBook, loadWithRetry };
 }
 
 // ---------- 瀏覽器 UI ----------
@@ -432,7 +418,7 @@ function shuffle(arr) {
   return a;
 }
 function show(screenId) {
-  ["screen-start", "screen-duel", "screen-duel-result", "screen-quiz", "screen-result", "screen-past", "screen-pastquiz", "screen-paper", "screen-wrong"]
+  ["screen-start", "screen-duel", "screen-duel-result", "screen-quiz", "screen-result", "screen-gz", "screen-past", "screen-pastquiz", "screen-wrong"]
     .forEach((id) => $(id).classList.toggle("hidden", id !== screenId));
   window.scrollTo(0, 0);
 }
@@ -761,13 +747,13 @@ $("btn-reset-seen").addEventListener("click", () => {
 function addWrong(entry) { saveWrongBook(mergeWrongBook(loadWrongBook(), entry)); }
 function refreshWrongCount() {
   const el = $("wrong-count");
-  if (el) el.textContent = "目前錯題 " + loadWrongBook().length + " 筆（單人練習答錯＋歷屆整卷答錯都會自動收進來）";
+  if (el) el.textContent = "目前錯題 " + loadWrongBook().length + " 筆（單人練習、國文專區、歷屆逐題答錯都會自動收進來）";
 }
 function openWrongBook() {
   show("screen-wrong");
   const book = loadWrongBook();
   const box = $("wrong-list"); box.innerHTML = "";
-  if (!book.length) box.innerHTML = "<p class=\"rules\">還沒有錯題。去單人練習或歷屆整卷挑戰，答錯的會自動收進來。</p>";
+  if (!book.length) box.innerHTML = "<p class=\"rules\">還沒有錯題。去單人練習、國文專區或歷屆逐題練習，答錯的會自動收進來。</p>";
   book.forEach((e) => {
     const div = document.createElement("div"); div.className = "review-item";
     if (e.type === "past") {
@@ -779,7 +765,7 @@ function openWrongBook() {
       re.textContent = "出處：大考中心 " + e.year + " 學測" + e.subject + "。回歷屆練習重做這一題。";
       div.append(rq, ra, re);
     } else if (e.type === "paper") {
-      div.innerHTML = "<div class=\"rq\"></div><div class=\"re\">歷屆整卷答錯，回去對官方答案看解析，再重做一次。</div>";
+      div.innerHTML = "<div class=\"rq\"></div><div class=\"re\">歷屆答錯，回去對官方答案看解析，再重做一次。</div>";
       div.children[0].textContent = e.year + " 學測・" + e.subject + "・第 " + e.qnum + " 題";
     } else {
       const rq = document.createElement("div"); rq.className = "rq";
@@ -1227,7 +1213,7 @@ async function joinRoom() {
   });
 }
 
-// ---------- 歷屆專區（整份官方試題，連結大考中心 PDF，點了才載入） ----------
+// ---------- 歷屆逐題練習（清單懶載入，逐題資料 past-*.js 保留） ----------
 let pastLoaded = false;
 function loadPastpapers() {
   if (pastLoaded) return Promise.resolve();
@@ -1254,16 +1240,15 @@ async function openPast() {
     const h = document.createElement("h2");
     h.textContent = year + " 學年度學測" + (year >= 111 ? "（新制，跟你考的一樣）" : "（舊制，題型範圍不同，練基本功）");
     box.appendChild(h);
-    PASTPAPERS.filter((x) => x.year === year).forEach((x) => {
+    PASTPAPERS.filter((x) => x.year === year && PAST_SLUGS[x.subject]).forEach((x) => {
       const row = document.createElement("div"); row.className = "past-row";
       const name = document.createElement("span"); name.textContent = x.subject; row.appendChild(name);
       const practice = document.createElement("button");
-      practice.className = "past-link"; practice.textContent = "歷屆練習";
+      practice.className = "past-link";
+      const cnt = window.PAST_COUNTS && window.PAST_COUNTS[PAST_SLUGS[x.subject] + "-" + x.year];
+      practice.textContent = "逐題練習" + (cnt ? "（" + cnt + " 題）" : "");
       practice.addEventListener("click", () => startPastQuiz(x));
-      const play = document.createElement("button");
-      play.className = "past-link"; play.textContent = "整卷劃卡";
-      play.addEventListener("click", () => startPaperSession(x));
-      row.append(practice, play);
+      row.append(practice);
       box.appendChild(row);
     });
   });
@@ -1303,7 +1288,7 @@ function loadPastSeen() {
 let pastQuiz = null;
 async function startPastQuiz(entry) {
   const slug = PAST_SLUGS[entry.subject];
-  if (!slug) { startPaperSession(entry); return; } // 國寫等無選擇題：走整卷
+  if (!slug) return; // 無逐題資料的科目不列入清單
   show("screen-pastquiz");
   $("pq-source").textContent = entry.year + " 學測・" + entry.subject + "・歷屆練習";
   $("pq-question").textContent = "載入歷屆題目中…慢速網路請稍候";
@@ -1336,7 +1321,7 @@ function nextPastQuestion() {
   const pq = pastQuiz;
   if (!pq || pq.index >= pq.queue.length) {
     $("pq-question").textContent = "這一卷練完了！答對 " + pq.right + " / " + pq.graded +
-      " 題（非選擇題不計分）。回歷屆挑戰選下一卷，或重進這一卷會先出沒練過的。";
+      " 題（非選擇題不計分）。回歷屆逐題練習選下一卷，或重進這一卷會先出沒練過的。";
     $("pq-options").innerHTML = ""; $("pq-passage").classList.add("hidden");
     $("pq-figure").classList.add("hidden"); $("pq-fill").classList.add("hidden");
     $("pq-submit").classList.add("hidden"); $("pq-next").classList.add("hidden");
@@ -1361,7 +1346,7 @@ function nextPastQuestion() {
       const a = document.createElement("a");
       a.href = pq.entry.paper + (q.page ? "#page=" + q.page : "");
       a.target = "_blank"; a.rel = "noopener";
-      a.textContent = "點我看官方試題原圖（PDF 第 " + (q.page || "?") + " 頁）";
+      a.textContent = "點我看官方試題原圖（第 " + (q.page || "?") + " 頁）";
       fig.appendChild(a);
     }
     fig.classList.remove("hidden");
@@ -1448,97 +1433,121 @@ function gradePastQuestion() {
   next.onclick = () => { pq.index++; nextPastQuestion(); };
 }
 
-// 整卷模式：計時＋劃卡＋對答案自判＋錯題入本（試題內容只開官方 PDF，不複製進系統）
-const PAPER_MINUTES = { "國綜": 90, "國文（選擇題）": 80, "國寫": 90, "英文": 100,
-  "數學A": 100, "數學（舊制）": 100, "社會": 110, "自然": 110 };
-const PAPER_DEFAULT_Q = { "國綜": 36, "國文（選擇題）": 42, "國寫": 2, "英文": 56,
-  "數學A": 20, "數學（舊制）": 20, "社會": 65, "自然": 56 };
-let paperSession = null;
-function startPaperSession(entry) {
-  paperSession = { entry, sheet: createAnswerSheet(PAPER_DEFAULT_Q[entry.subject] || 40),
-    phase: "answering", deadline: Date.now() + (PAPER_MINUTES[entry.subject] || 100) * 60000, timer: null };
-  show("screen-paper");
-  $("paper-title").textContent = entry.year + " 學測・" + entry.subject + "・整卷挑戰";
-  $("paper-note").textContent = "官方考試時間 " + (PAPER_MINUTES[entry.subject] || 100) +
-    " 分鐘。先開整份試題（官方 PDF，檔案較大，慢速網路要等），邊寫邊在下面劃卡；寫完按「交卷對答案」。";
-  const openBtn = $("paper-open");
-  if (entry.paper) { openBtn.href = entry.paper; openBtn.textContent = "開啟整份試題（官方 PDF）"; }
-  else { openBtn.href = "https://www.ceec.edu.tw/xmfile?xsmsid=0J052424829869345634";
-    openBtn.textContent = "這科試題連結未驗證，去大考中心歷年試題頁找"; }
-  $("paper-frame").src = entry.paper || "about:blank";
-  $("paper-qcount").value = paperSession.sheet.n;
-  $("paper-result").classList.add("hidden");
-  $("btn-paper-submit").classList.remove("hidden");
-  renderSheet();
-  clearInterval(paperSession.timer);
-  const tick = () => {
-    const remain = Math.max(0, paperSession.deadline - Date.now());
-    const m = Math.floor(remain / 60000), sec = Math.floor(remain % 60000 / 1000);
-    $("paper-timer").textContent = "剩餘時間 " + m + ":" + String(sec).padStart(2, "0") +
-      (remain === 0 ? "（時間到，請交卷）" : "");
-    if (remain === 0) clearInterval(paperSession.timer);
-  };
-  tick(); paperSession.timer = setInterval(tick, 1000);
+// ---------- 國文專區（原創題，懶載入 gz-chinese.js） ----------
+const GZ_CATS = ["全部", "形音義", "古文15", "國學常識", "諸子百家", "修辭文法", "文學流派", "應用文", "閱讀推論"];
+let gzCat = "全部", gzLoaded = false, gzQuiz = null;
+function loadGzData() {
+  if (gzLoaded && window.GZBANK) return Promise.resolve();
+  const base = "gz-chinese.js?v=" + (window.BANK_VERSION || "1");
+  return loadWithRetry((attempt) =>
+    loadScriptOnce(attempt === 0 ? base : base + "&r=" + attempt + "-" + Date.now(), 60000)
+      .then(() => { if (!window.GZBANK || !window.GZBANK.length) throw new Error("empty"); }),
+    { retries: 3 }).then(() => { gzLoaded = true; });
 }
-function renderSheet() {
-  const box = $("paper-sheet"); box.innerHTML = "";
-  const judging = paperSession.phase === "judging";
-  paperSession.sheet.marks.forEach((mark, i) => {
-    const row = document.createElement("div"); row.className = "sheet-row";
-    const num = document.createElement("span"); num.className = "sheet-num"; num.textContent = i + 1;
-    row.appendChild(num);
-    ["A", "B", "C", "D", "E"].forEach((letter, oi) => {
+function loadGzSeen() {
+  try { return JSON.parse(localStorage.getItem("xuece-king-gz-seen") || "{}"); } catch (e) { return {}; }
+}
+function gzPool() {
+  return (window.GZBANK || []).filter((q) => gzCat === "全部" || q.cat === gzCat);
+}
+function refreshGzProgress() {
+  const el = $("gz-progress"); if (!el || !window.GZBANK) return;
+  const seen = loadGzSeen();
+  const pool = gzPool();
+  const done = pool.filter((q) => seen[q.id]).length;
+  el.textContent = "「" + gzCat + "」共 " + pool.length + " 題，已練 " + done + " 題。練過的不重複出，整類練完才重新洗牌。";
+}
+async function openGz() {
+  show("screen-gz");
+  const chips = $("gz-chips");
+  if (!chips.children.length) {
+    GZ_CATS.forEach((c) => {
       const b = document.createElement("button");
-      b.className = "sheet-opt" + (mark === oi ? " marked" : "");
-      b.textContent = letter;
-      b.disabled = judging;
+      b.className = "chip" + (c === gzCat ? " selected" : ""); b.textContent = c;
       b.addEventListener("click", () => {
-        paperSession.sheet.marks[i] = mark === oi ? -1 : oi; renderSheet();
+        gzCat = c;
+        [...chips.children].forEach((x) => x.classList.toggle("selected", x.textContent === c));
+        refreshGzProgress();
       });
-      row.appendChild(b);
+      chips.appendChild(b);
     });
-    if (judging) {
-      const judged = paperSession.sheet.judged[i];
-      const okBtn = document.createElement("button");
-      okBtn.className = "sheet-judge" + (judged === true ? " right" : "");
-      okBtn.textContent = "對";
-      okBtn.addEventListener("click", () => { paperSession.sheet.judged[i] = judged === true ? null : true; renderSheet(); });
-      const noBtn = document.createElement("button");
-      noBtn.className = "sheet-judge" + (judged === false ? " wrong" : "");
-      noBtn.textContent = "錯";
-      noBtn.addEventListener("click", () => { paperSession.sheet.judged[i] = judged === false ? null : false; renderSheet(); });
-      row.append(okBtn, noBtn);
-    }
-    box.appendChild(row);
+  }
+  const btn = $("btn-gz-start");
+  try { btn.textContent = "載入國文專區題庫中…"; await loadGzData(); }
+  catch (e) { btn.textContent = "題庫載入失敗，點我重新載入"; return; }
+  btn.textContent = "開始練習";
+  refreshGzProgress();
+  const wbox = $("gz-writing");
+  if (!wbox.children.length && window.GZWRITING) {
+    window.GZWRITING.forEach((w) => {
+      const div = document.createElement("div"); div.className = "review-item";
+      const rq = document.createElement("div"); rq.className = "rq";
+      rq.textContent = "【" + w.kind + "】" + w.prompt;
+      const re = document.createElement("div"); re.className = "re";
+      re.textContent = "寫作指引：" + w.guide;
+      div.append(rq, re); wbox.appendChild(div);
+    });
+  }
+}
+function startGzQuiz() {
+  if (!window.GZBANK) { openGz(); return; }
+  const seen = loadGzSeen();
+  const pool = gzPool();
+  const unseen = shuffle(pool.filter((q) => !seen[q.id]));
+  const rest = shuffle(pool.filter((q) => seen[q.id]));
+  gzQuiz = { queue: unseen.concat(rest), index: 0, right: 0, graded: 0, locked: false };
+  $("gz-quiz").classList.remove("hidden");
+  nextGzQuestion();
+}
+function nextGzQuestion() {
+  const gz = gzQuiz;
+  if (!gz || gz.index >= gz.queue.length) {
+    $("gz-question").textContent = "這一類練完了！答對 " + gz.right + " / " + gz.graded + " 題。換個分類繼續，或回主畫面。";
+    $("gz-options").innerHTML = ""; $("gz-feedback").classList.add("hidden");
+    $("gz-next").classList.add("hidden"); $("gz-count").textContent = "完成";
+    refreshGzProgress(); return;
+  }
+  const q = gz.queue[gz.index]; gz.locked = false;
+  $("gz-count").textContent = "第 " + (gz.index + 1) + " / " + gz.queue.length + " 題";
+  $("gz-score").textContent = "答對 " + gz.right + " / " + gz.graded;
+  $("gz-cat").textContent = "國文專區・" + q.cat;
+  $("gz-question").textContent = q.q;
+  $("gz-feedback").classList.add("hidden"); $("gz-next").classList.add("hidden");
+  const box = $("gz-options"); box.innerHTML = "";
+  const order = shuffle(q.options.map((text, i) => ({ text, i })));
+  order.forEach(({ text, i }) => {
+    const b = document.createElement("button");
+    b.className = "option"; b.textContent = text; b.dataset.idx = i;
+    b.addEventListener("click", () => gradeGzQuestion(i));
+    box.appendChild(b);
   });
+  window.scrollTo(0, 0);
 }
-function submitPaper() {
-  if (!paperSession) return;
-  clearInterval(paperSession.timer);
-  paperSession.phase = "judging";
-  const entry = paperSession.entry;
-  $("paper-note").textContent = "對答案時間：開官方參考答案，逐題按「對／錯」。判完按「完成結算」，答錯的題號會自動進錯題本。";
-  const openBtn = $("paper-open");
-  if (entry.answer) { openBtn.href = entry.answer; openBtn.textContent = entry.subject === "國寫" ? "開啟官方評分原則（PDF）" : "開啟官方參考答案（PDF）"; }
-  else { openBtn.href = "https://www.ceec.edu.tw/xmfile?xsmsid=0J052424829869345634";
-    openBtn.textContent = "這科答案連結未驗證，去大考中心歷年試題頁找"; }
-  $("paper-frame").src = entry.answer || "about:blank";
-  $("btn-paper-submit").classList.add("hidden");
-  $("btn-paper-finish").classList.remove("hidden");
-  renderSheet();
-}
-function finishPaper() {
-  if (!paperSession) return;
-  const sum = sheetSummary(paperSession.sheet);
-  const entry = paperSession.entry;
-  sum.wrongNums.forEach((qnum) => addWrong({ type: "paper", year: entry.year,
-    subject: entry.subject, qnum, ts: Date.now() }));
-  const res = $("paper-result");
-  res.classList.remove("hidden");
-  res.textContent = entry.year + " " + entry.subject + " 結算：答對 " + sum.right +
-    " 題、答錯 " + sum.wrong + " 題、未判 " + sum.blank + " 題，正確率 " + sum.rate + "%。" +
-    (sum.wrongNums.length ? "錯題題號：" + sum.wrongNums.join("、") + "，已收進錯題本。" : "全對，太強了！");
-  $("btn-paper-finish").classList.add("hidden");
+function gradeGzQuestion(picked) {
+  const gz = gzQuiz; if (!gz || gz.locked) return;
+  gz.locked = true;
+  const q = gz.queue[gz.index];
+  const correct = picked === q.answer;
+  gz.graded++; if (correct) gz.right++;
+  const seen = loadGzSeen(); seen[q.id] = 1;
+  localStorage.setItem("xuece-king-gz-seen", JSON.stringify(seen));
+  [...$("gz-options").children].forEach((b) => {
+    b.disabled = true;
+    if (Number(b.dataset.idx) === q.answer) b.classList.add("correct");
+    else if (Number(b.dataset.idx) === picked) b.classList.add("wrong");
+  });
+  if (!correct) addWrong({ type: "bank", subject: "國文專區", unit: q.cat, q: q.q,
+    options: q.options, answer: q.answer, explain: q.explain, ts: Date.now() });
+  const fb = $("gz-feedback");
+  fb.className = "feedback " + (correct ? "good" : "bad");
+  fb.textContent = (correct ? "答對了！" : "答錯了，已收進錯題本。") + "正解：" + q.options[q.answer] + "。" + q.explain;
+  fb.classList.remove("hidden");
+  $("gz-score").textContent = "答對 " + gz.right + " / " + gz.graded;
+  const next = $("gz-next");
+  next.textContent = gz.index + 1 >= gz.queue.length ? "看結果" : "下一題";
+  next.classList.remove("hidden");
+  next.onclick = () => { gz.index++; nextGzQuestion(); };
+  refreshGzProgress();
 }
 
 // ---------- 初始化 ----------
@@ -1603,6 +1612,9 @@ if (roomParam) {
 }
 $("btn-start").addEventListener("click", startGame);
 $("btn-past").addEventListener("click", openPast);
+$("btn-gz").addEventListener("click", openGz);
+$("btn-gz-start").addEventListener("click", startGzQuiz);
+$("btn-gz-home").addEventListener("click", () => show("screen-start"));
 $("pq-quit").addEventListener("click", () => show("screen-past"));
 $("btn-past-home").addEventListener("click", () => show("screen-start"));
 $("btn-wrong").addEventListener("click", openWrongBook);
@@ -1610,27 +1622,13 @@ $("btn-wrong-home").addEventListener("click", () => show("screen-start"));
 $("btn-wrong-clear").addEventListener("click", () => { saveWrongBook([]); openWrongBook(); });
 $("btn-wrong-sprint").addEventListener("click", () => {
   const wrongQs = loadWrongBook().filter((e) => e.type === "bank");
-  if (!wrongQs.length) { alert("錯題本裡還沒有可重練的題目，先去練習或整卷挑戰。"); return; }
+  if (!wrongQs.length) { alert("錯題本裡還沒有可重練的題目，先去練習。"); return; }
   selectedMode = "sprint"; selectedSubject = "全部";
   game = { isWrongReview: true, pool: wrongQs.slice(0, 20), index: 0, score: 0, correct: 0, answered: 0,
     streak: 0, bestStreak: 0, wrong: [], bySubject: {}, timer: null, deadline: 0,
     locked: false, totalDeadline: 0 };
   SUBJECTS.forEach((x) => (game.bySubject[x] = { right: 0, total: 0 }));
   show("screen-quiz"); nextQuestion();
-});
-$("btn-paper-home").addEventListener("click", () => {
-  if (paperSession) clearInterval(paperSession.timer);
-  show("screen-past");
-});
-$("btn-paper-submit").addEventListener("click", submitPaper);
-$("btn-paper-finish").addEventListener("click", finishPaper);
-$("paper-qcount").addEventListener("change", () => {
-  if (!paperSession || paperSession.phase !== "answering") return;
-  const n = Math.max(1, Math.min(100, Number($("paper-qcount").value) || 40));
-  const old = paperSession.sheet;
-  paperSession.sheet = createAnswerSheet(n);
-  for (let i = 0; i < Math.min(n, old.n); i++) paperSession.sheet.marks[i] = old.marks[i];
-  renderSheet();
 });
 refreshWrongCount();
 const duelRetryBtn = $("btn-duel-retry");
