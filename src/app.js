@@ -95,7 +95,7 @@ function mergeWrongBook(book, entry) {
   const key = keyOf(entry);
   const out = book.filter((e) => keyOf(e) !== key);
   out.unshift(entry);
-  return out.slice(0, 300);
+  return out; // 錯題本無上限，全部保留（容量受手機瀏覽器 localStorage 限制）
 }
 // 不重複發牌：每科洗牌牌堆，未練過的先發；整科練完才重置一輪，重置時避開上一題
 function createDealer(bank, seen, rng, onSeen) {
@@ -1669,7 +1669,7 @@ $("btn-wrong-sprint").addEventListener("click", () => {
   const wrongQs = loadWrongBook().filter((e) => e.type === "bank");
   if (!wrongQs.length) { alert("錯題本裡還沒有可重練的題目，先去練習。"); return; }
   selectedMode = "sprint"; selectedSubject = "全部";
-  game = { isWrongReview: true, pool: wrongQs.slice(0, 20), index: 0, score: 0, correct: 0, answered: 0,
+  game = { isWrongReview: true, pool: wrongQs, index: 0, score: 0, correct: 0, answered: 0,
     streak: 0, bestStreak: 0, wrong: [], bySubject: {}, timer: null, deadline: 0,
     locked: false, totalDeadline: 0 };
   SUBJECTS.forEach((x) => (game.bySubject[x] = { right: 0, total: 0 }));

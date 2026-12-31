@@ -169,6 +169,14 @@ function fakeClock() {
   book = M.mergeWrongBook(book, { type: "bank", q: "題目甲" });
   book = M.mergeWrongBook(book, { type: "paper", year: 115, subject: "數學A", qnum: 3 });
   ok(book.length === 2 && book[0].type === "paper", "wrong book dedupe+newest first");
+  // 錯題本無上限：301 筆不截斷
+  let big = [];
+  for (let i = 0; i < 301; i++) big = M.mergeWrongBook(big, { type: "bank", q: "題目" + i });
+  ok(big.length === 301, "wrong book unlimited: 301 entries kept, no truncation");
+  const appSrc = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  ok(!appSrc.includes("out.slice(0, 300)") && !appSrc.includes("wrongQs.slice(0, 20)"), "no wrong-book caps in app.js");
+  const htmlSrc = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  ok(htmlSrc.includes("重練全部錯題") && !htmlSrc.includes("最多 20 題"), "wrong review button says all, no 20 cap");
 }
 // 不重複發牌：整科發完零重複、跨場次未練先發、重置避開上一題
 {
