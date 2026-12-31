@@ -1,0 +1,2626 @@
+{
+ "note": "國文無限模式詞庫：原創整理，每組含解釋，生成題答案由詞庫保證。",
+ "reading": [
+  {
+   "word": "模樣",
+   "char": "模",
+   "reading": "ㄇㄛˊ",
+   "explain": "模樣讀ㄇㄛˊ；模具的模才讀ㄇㄨˊ"
+  },
+  {
+   "word": "徘徊",
+   "char": "徊",
+   "reading": "ㄏㄨㄞˊ",
+   "explain": "徘徊讀ㄆㄞˊㄏㄨㄞˊ，來回走動"
+  },
+  {
+   "word": "倔強",
+   "char": "倔",
+   "reading": "ㄐㄩㄝˊ",
+   "explain": "倔強讀ㄐㄩㄝˊㄐㄧㄤˋ，性情剛強不屈"
+  },
+  {
+   "word": "角色",
+   "char": "角",
+   "reading": "ㄐㄩㄝˊ",
+   "explain": "角色的角讀ㄐㄩㄝˊ，不讀ㄐㄧㄠˇ"
+  },
+  {
+   "word": "儘管",
+   "char": "儘",
+   "reading": "ㄐㄧㄣˇ",
+   "explain": "儘管讀ㄐㄧㄣˇㄍㄨㄢˇ，表示雖然"
+  },
+  {
+   "word": "處理",
+   "char": "處",
+   "reading": "ㄔㄨˇ",
+   "explain": "處理的處讀ㄔㄨˇ，動詞"
+  },
+  {
+   "word": "處所",
+   "char": "處",
+   "reading": "ㄔㄨˋ",
+   "explain": "處所的處讀ㄔㄨˋ，名詞指地方"
+  },
+  {
+   "word": "參與",
+   "char": "與",
+   "reading": "ㄩˋ",
+   "explain": "參與的與讀ㄩˋ"
+  },
+  {
+   "word": "給予",
+   "char": "予",
+   "reading": "ㄩˇ",
+   "explain": "給予的予讀ㄩˇ"
+  },
+  {
+   "word": "供應",
+   "char": "供",
+   "reading": "ㄍㄨㄥ",
+   "explain": "供應的供讀ㄍㄨㄥ"
+  },
+  {
+   "word": "應當",
+   "char": "應",
+   "reading": "ㄧㄥ",
+   "explain": "應當的應讀ㄧㄥ"
+  },
+  {
+   "word": "應付",
+   "char": "應",
+   "reading": "ㄧㄥˋ",
+   "explain": "應付的應讀ㄧㄥˋ"
+  },
+  {
+   "word": "便宜",
+   "char": "便",
+   "reading": "ㄆㄧㄢˊ",
+   "explain": "便宜的便讀ㄆㄧㄢˊ"
+  },
+  {
+   "word": "方便",
+   "char": "便",
+   "reading": "ㄅㄧㄢˋ",
+   "explain": "方便的便讀ㄅㄧㄢˋ"
+  },
+  {
+   "word": "重要",
+   "char": "重",
+   "reading": "ㄓㄨㄥˋ",
+   "explain": "重要的重讀ㄓㄨㄥˋ"
+  },
+  {
+   "word": "重複",
+   "char": "重",
+   "reading": "ㄔㄨㄥˊ",
+   "explain": "重複的重讀ㄔㄨㄥˊ"
+  },
+  {
+   "word": "長大",
+   "char": "長",
+   "reading": "ㄓㄤˇ",
+   "explain": "長大的長讀ㄓㄤˇ"
+  },
+  {
+   "word": "長度",
+   "char": "長",
+   "reading": "ㄔㄤˊ",
+   "explain": "長度的長讀ㄔㄤˊ"
+  },
+  {
+   "word": "音樂",
+   "char": "樂",
+   "reading": "ㄩㄝˋ",
+   "explain": "音樂的樂讀ㄩㄝˋ"
+  },
+  {
+   "word": "快樂",
+   "char": "樂",
+   "reading": "ㄌㄜˋ",
+   "explain": "快樂的樂讀ㄌㄜˋ"
+  },
+  {
+   "word": "銀行",
+   "char": "行",
+   "reading": "ㄏㄤˊ",
+   "explain": "銀行的行讀ㄏㄤˊ"
+  },
+  {
+   "word": "行走",
+   "char": "行",
+   "reading": "ㄒㄧㄥˊ",
+   "explain": "行走的行讀ㄒㄧㄥˊ"
+  },
+  {
+   "word": "還原",
+   "char": "還",
+   "reading": "ㄏㄨㄢˊ",
+   "explain": "還原的還讀ㄏㄨㄢˊ"
+  },
+  {
+   "word": "還是",
+   "char": "還",
+   "reading": "ㄏㄞˊ",
+   "explain": "還是的還讀ㄏㄞˊ"
+  },
+  {
+   "word": "宿舍",
+   "char": "舍",
+   "reading": "ㄕㄜˋ",
+   "explain": "宿舍的舍讀ㄕㄜˋ"
+  },
+  {
+   "word": "捨不得",
+   "char": "捨",
+   "reading": "ㄕㄜˇ",
+   "explain": "捨不得的捨讀ㄕㄜˇ"
+  },
+  {
+   "word": "了解",
+   "char": "了",
+   "reading": "ㄌㄧㄠˇ",
+   "explain": "了解的了讀ㄌㄧㄠˇ"
+  },
+  {
+   "word": "目的",
+   "char": "的",
+   "reading": "ㄉㄧˋ",
+   "explain": "目的的的讀ㄉㄧˋ"
+  },
+  {
+   "word": "的確",
+   "char": "的",
+   "reading": "ㄉㄧˊ",
+   "explain": "的確的的讀ㄉㄧˊ"
+  },
+  {
+   "word": "著急",
+   "char": "著",
+   "reading": "ㄓㄠˊ",
+   "explain": "著急的著讀ㄓㄠˊ"
+  },
+  {
+   "word": "著名",
+   "char": "著",
+   "reading": "ㄓㄨˋ",
+   "explain": "著名的著讀ㄓㄨˋ"
+  },
+  {
+   "word": "盛大",
+   "char": "盛",
+   "reading": "ㄕㄥˋ",
+   "explain": "盛大的盛讀ㄕㄥˋ"
+  },
+  {
+   "word": "盛飯",
+   "char": "盛",
+   "reading": "ㄔㄥˊ",
+   "explain": "盛飯的盛讀ㄔㄥˊ"
+  },
+  {
+   "word": "傳記",
+   "char": "傳",
+   "reading": "ㄓㄨㄢˋ",
+   "explain": "傳記的傳讀ㄓㄨㄢˋ"
+  },
+  {
+   "word": "傳播",
+   "char": "傳",
+   "reading": "ㄔㄨㄢˊ",
+   "explain": "傳播的傳讀ㄔㄨㄢˊ"
+  },
+  {
+   "word": "差別",
+   "char": "差",
+   "reading": "ㄔㄚ",
+   "explain": "差別的差讀ㄔㄚ"
+  },
+  {
+   "word": "差不多",
+   "char": "差",
+   "reading": "ㄔㄚˋ",
+   "explain": "差不多的差讀ㄔㄚˋ"
+  },
+  {
+   "word": "出差",
+   "char": "差",
+   "reading": "ㄔㄞ",
+   "explain": "出差的差讀ㄔㄞ"
+  },
+  {
+   "word": "參差",
+   "char": "差",
+   "reading": "ㄘ",
+   "explain": "參差的差讀ㄘ，參讀ㄘㄣ"
+  },
+  {
+   "word": "參觀",
+   "char": "參",
+   "reading": "ㄘㄢ",
+   "explain": "參觀的參讀ㄘㄢ"
+  },
+  {
+   "word": "人參",
+   "char": "參",
+   "reading": "ㄕㄣ",
+   "explain": "人參的參讀ㄕㄣ"
+  },
+  {
+   "word": "掙扎",
+   "char": "掙",
+   "reading": "ㄓㄥ",
+   "explain": "掙扎的掙讀ㄓㄥ"
+  },
+  {
+   "word": "掙錢",
+   "char": "掙",
+   "reading": "ㄓㄥˋ",
+   "explain": "掙錢的掙讀ㄓㄥˋ"
+  },
+  {
+   "word": "強迫",
+   "char": "強",
+   "reading": "ㄑㄧㄤˇ",
+   "explain": "強迫的強讀ㄑㄧㄤˇ"
+  },
+  {
+   "word": "強大",
+   "char": "強",
+   "reading": "ㄑㄧㄤˊ",
+   "explain": "強大的強讀ㄑㄧㄤˊ"
+  },
+  {
+   "word": "勉強",
+   "char": "強",
+   "reading": "ㄑㄧㄤˇ",
+   "explain": "勉強的強讀ㄑㄧㄤˇ"
+  },
+  {
+   "word": "降落",
+   "char": "降",
+   "reading": "ㄐㄧㄤˋ",
+   "explain": "降落的降讀ㄐㄧㄤˋ"
+  },
+  {
+   "word": "投降",
+   "char": "降",
+   "reading": "ㄒㄧㄤˊ",
+   "explain": "投降的降讀ㄒㄧㄤˊ"
+  },
+  {
+   "word": "空白",
+   "char": "空",
+   "reading": "ㄎㄨㄥˋ",
+   "explain": "空白的空讀ㄎㄨㄥˋ"
+  },
+  {
+   "word": "空間",
+   "char": "空",
+   "reading": "ㄎㄨㄥ",
+   "explain": "空間的空讀ㄎㄨㄥ"
+  },
+  {
+   "word": "中獎",
+   "char": "中",
+   "reading": "ㄓㄨㄥˋ",
+   "explain": "中獎的中讀ㄓㄨㄥˋ"
+  },
+  {
+   "word": "發現",
+   "char": "發",
+   "reading": "ㄈㄚ",
+   "explain": "發現的發讀ㄈㄚ"
+  },
+  {
+   "word": "頭髮",
+   "char": "髮",
+   "reading": "ㄈㄚˇ",
+   "explain": "頭髮的髮讀ㄈㄚˇ"
+  },
+  {
+   "word": "乾淨",
+   "char": "乾",
+   "reading": "ㄍㄢ",
+   "explain": "乾淨的乾讀ㄍㄢ"
+  },
+  {
+   "word": "乾隆",
+   "char": "乾",
+   "reading": "ㄑㄧㄢˊ",
+   "explain": "乾隆的乾讀ㄑㄧㄢˊ"
+  },
+  {
+   "word": "幹活",
+   "char": "幹",
+   "reading": "ㄍㄢˋ",
+   "explain": "幹活的幹讀ㄍㄢˋ"
+  },
+  {
+   "word": "曾經",
+   "char": "曾",
+   "reading": "ㄘㄥˊ",
+   "explain": "曾經的曾讀ㄘㄥˊ"
+  },
+  {
+   "word": "曾孫",
+   "char": "曾",
+   "reading": "ㄗㄥ",
+   "explain": "曾孫的曾讀ㄗㄥ"
+  },
+  {
+   "word": "都市",
+   "char": "都",
+   "reading": "ㄉㄨ",
+   "explain": "都市的都讀ㄉㄨ"
+  },
+  {
+   "word": "都是",
+   "char": "都",
+   "reading": "ㄉㄡ",
+   "explain": "都是的都讀ㄉㄡ"
+  },
+  {
+   "word": "多少",
+   "char": "少",
+   "reading": "ㄕㄠˇ",
+   "explain": "多少的少讀ㄕㄠˇ"
+  },
+  {
+   "word": "少年",
+   "char": "少",
+   "reading": "ㄕㄠˋ",
+   "explain": "少年的少讀ㄕㄠˋ"
+  },
+  {
+   "word": "教室",
+   "char": "教",
+   "reading": "ㄐㄧㄠˋ",
+   "explain": "教室的教讀ㄐㄧㄠˋ"
+  },
+  {
+   "word": "教書",
+   "char": "教",
+   "reading": "ㄐㄧㄠ",
+   "explain": "教書的教讀ㄐㄧㄠ"
+  },
+  {
+   "word": "覺悟",
+   "char": "覺",
+   "reading": "ㄐㄩㄝˊ",
+   "explain": "覺悟的覺讀ㄐㄩㄝˊ"
+  },
+  {
+   "word": "睡覺",
+   "char": "覺",
+   "reading": "ㄐㄧㄠˋ",
+   "explain": "睡覺的覺讀ㄐㄧㄠˋ"
+  },
+  {
+   "word": "解放",
+   "char": "解",
+   "reading": "ㄐㄧㄝˇ",
+   "explain": "解放的解讀ㄐㄧㄝˇ"
+  },
+  {
+   "word": "押解",
+   "char": "解",
+   "reading": "ㄐㄧㄝˋ",
+   "explain": "押解的解讀ㄐㄧㄝˋ"
+  },
+  {
+   "word": "解數",
+   "char": "解",
+   "reading": "ㄒㄧㄝˋ",
+   "explain": "解數的解讀ㄒㄧㄝˋ"
+  },
+  {
+   "word": "會計",
+   "char": "會",
+   "reading": "ㄎㄨㄞˋ",
+   "explain": "會計的會讀ㄎㄨㄞˋ"
+  },
+  {
+   "word": "開會",
+   "char": "會",
+   "reading": "ㄏㄨㄟˋ",
+   "explain": "開會的會讀ㄏㄨㄟˋ"
+  },
+  {
+   "word": "稱呼",
+   "char": "稱",
+   "reading": "ㄔㄥ",
+   "explain": "稱呼的稱讀ㄔㄥ"
+  },
+  {
+   "word": "稱心",
+   "char": "稱",
+   "reading": "ㄔㄣˋ",
+   "explain": "稱心的稱讀ㄔㄣˋ"
+  },
+  {
+   "word": "血壓",
+   "char": "血",
+   "reading": "ㄒㄩㄝˋ",
+   "explain": "血壓的血讀ㄒㄩㄝˋ"
+  },
+  {
+   "word": "流血",
+   "char": "血",
+   "reading": "ㄒㄧㄝˇ",
+   "explain": "流血的血讀ㄒㄧㄝˇ"
+  },
+  {
+   "word": "削弱",
+   "char": "削",
+   "reading": "ㄒㄩㄝ",
+   "explain": "削弱的削讀ㄒㄩㄝ"
+  },
+  {
+   "word": "削皮",
+   "char": "削",
+   "reading": "ㄒㄧㄠ",
+   "explain": "削皮的削讀ㄒㄧㄠ"
+  },
+  {
+   "word": "薄弱",
+   "char": "薄",
+   "reading": "ㄅㄛˊ",
+   "explain": "薄弱的薄讀ㄅㄛˊ"
+  },
+  {
+   "word": "薄荷",
+   "char": "薄",
+   "reading": "ㄅㄛˋ",
+   "explain": "薄荷的薄讀ㄅㄛˋ"
+  },
+  {
+   "word": "薄餅",
+   "char": "薄",
+   "reading": "ㄅㄠˊ",
+   "explain": "薄餅的薄讀ㄅㄠˊ"
+  },
+  {
+   "word": "露出",
+   "char": "露",
+   "reading": "ㄌㄡˋ",
+   "explain": "露出的露讀ㄌㄡˋ"
+  },
+  {
+   "word": "露水",
+   "char": "露",
+   "reading": "ㄌㄨˋ",
+   "explain": "露水的露讀ㄌㄨˋ"
+  },
+  {
+   "word": "埋怨",
+   "char": "埋",
+   "reading": "ㄇㄢˊ",
+   "explain": "埋怨的埋讀ㄇㄢˊ"
+  },
+  {
+   "word": "埋葬",
+   "char": "埋",
+   "reading": "ㄇㄞˊ",
+   "explain": "埋葬的埋讀ㄇㄞˊ"
+  },
+  {
+   "word": "沒收",
+   "char": "沒",
+   "reading": "ㄇㄛˋ",
+   "explain": "沒收的沒讀ㄇㄛˋ"
+  },
+  {
+   "word": "沒有",
+   "char": "沒",
+   "reading": "ㄇㄟˊ",
+   "explain": "沒有的沒讀ㄇㄟˊ"
+  },
+  {
+   "word": "模具",
+   "char": "模",
+   "reading": "ㄇㄨˊ",
+   "explain": "模具的模讀ㄇㄨˊ"
+  },
+  {
+   "word": "模範",
+   "char": "模",
+   "reading": "ㄇㄛˊ",
+   "explain": "模範的模讀ㄇㄛˊ"
+  },
+  {
+   "word": "拓本",
+   "char": "拓",
+   "reading": "ㄊㄚˋ",
+   "explain": "拓本的拓讀ㄊㄚˋ"
+  },
+  {
+   "word": "開拓",
+   "char": "拓",
+   "reading": "ㄊㄨㄛˋ",
+   "explain": "開拓的拓讀ㄊㄨㄛˋ"
+  },
+  {
+   "word": "傀儡",
+   "char": "傀",
+   "reading": "ㄎㄨㄟˇ",
+   "explain": "傀儡的傀讀ㄎㄨㄟˇ"
+  },
+  {
+   "word": "魁梧",
+   "char": "梧",
+   "reading": "ㄨˊ",
+   "explain": "魁梧的梧讀ㄨˊ"
+  },
+  {
+   "word": "婀娜",
+   "char": "娜",
+   "reading": "ㄋㄨㄛˊ",
+   "explain": "婀娜的娜讀ㄋㄨㄛˊ"
+  },
+  {
+   "word": "踟躕",
+   "char": "躕",
+   "reading": "ㄔㄨˊ",
+   "explain": "踟躕的躕讀ㄔㄨˊ"
+  },
+  {
+   "word": "靦腆",
+   "char": "腆",
+   "reading": "ㄊㄧㄢˇ",
+   "explain": "靦腆的腆讀ㄊㄧㄢˇ"
+  },
+  {
+   "word": "殷紅",
+   "char": "殷",
+   "reading": "ㄧㄢ",
+   "explain": "殷紅的殷讀ㄧㄢ"
+  },
+  {
+   "word": "骨骼",
+   "char": "骼",
+   "reading": "ㄍㄜˊ",
+   "explain": "骨骼的骼讀ㄍㄜˊ"
+  },
+  {
+   "word": "骯髒",
+   "char": "骯",
+   "reading": "ㄤ",
+   "explain": "骯髒的骯讀ㄤ"
+  },
+  {
+   "word": "吮吸",
+   "char": "吮",
+   "reading": "ㄕㄨㄣˇ",
+   "explain": "吮吸的吮讀ㄕㄨㄣˇ"
+  },
+  {
+   "word": "咀嚼",
+   "char": "嚼",
+   "reading": "ㄐㄩㄝˊ",
+   "explain": "咀嚼的嚼讀ㄐㄩㄝˊ"
+  },
+  {
+   "word": "咆哮",
+   "char": "哮",
+   "reading": "ㄒㄧㄠˋ",
+   "explain": "咆哮的哮讀ㄒㄧㄠˋ"
+  },
+  {
+   "word": "嗚咽",
+   "char": "咽",
+   "reading": "ㄧㄝˋ",
+   "explain": "嗚咽的咽讀ㄧㄝˋ"
+  },
+  {
+   "word": "咽喉",
+   "char": "咽",
+   "reading": "ㄧㄢ",
+   "explain": "咽喉的咽讀ㄧㄢ"
+  },
+  {
+   "word": "哽咽",
+   "char": "哽",
+   "reading": "ㄍㄥˇ",
+   "explain": "哽咽的哽讀ㄍㄥˇ"
+  },
+  {
+   "word": "逮捕",
+   "char": "逮",
+   "reading": "ㄉㄞˇ",
+   "explain": "逮捕的逮讀ㄉㄞˇ"
+  },
+  {
+   "word": "逮捕",
+   "char": "捕",
+   "reading": "ㄅㄨˇ",
+   "explain": "逮捕的捕讀ㄅㄨˇ"
+  },
+  {
+   "word": "怙惡不悛",
+   "char": "悛",
+   "reading": "ㄑㄩㄢ",
+   "explain": "悛讀ㄑㄩㄢ，改過之意"
+  },
+  {
+   "word": "鍥而不捨",
+   "char": "鍥",
+   "reading": "ㄑㄧㄝˋ",
+   "explain": "鍥讀ㄑㄧㄝˋ，刻之意"
+  },
+  {
+   "word": "暴殄天物",
+   "char": "殄",
+   "reading": "ㄊㄧㄢˇ",
+   "explain": "殄讀ㄊㄧㄢˇ，滅絕之意"
+  },
+  {
+   "word": "瞠目結舌",
+   "char": "瞠",
+   "reading": "ㄔㄥ",
+   "explain": "瞠讀ㄔㄥ，瞪眼之意"
+  },
+  {
+   "word": "莘莘學子",
+   "char": "莘",
+   "reading": "ㄕㄣ",
+   "explain": "莘莘讀ㄕㄣㄕㄣ，眾多之意"
+  },
+  {
+   "word": "呱呱墜地",
+   "char": "呱",
+   "reading": "ㄍㄨ",
+   "explain": "呱呱讀ㄍㄨㄍㄨ，嬰兒哭聲"
+  },
+  {
+   "word": "自怨自艾",
+   "char": "艾",
+   "reading": "ㄧˋ",
+   "explain": "自怨自艾的艾讀ㄧˋ，治理之意"
+  },
+  {
+   "word": "否極泰來",
+   "char": "否",
+   "reading": "ㄆㄧˇ",
+   "explain": "否極泰來的否讀ㄆㄧˇ，卦名"
+  },
+  {
+   "word": "大腹便便",
+   "char": "便",
+   "reading": "ㄆㄧㄢˊ",
+   "explain": "大腹便便的便讀ㄆㄧㄢˊ，肥胖貌"
+  }
+ ],
+ "idiom": [
+  {
+   "idiom": "畫蛇添足",
+   "meaning": "多此一舉，反把事情弄壞",
+   "explain": "蛇本無足，添足反而壞事"
+  },
+  {
+   "idiom": "守株待兔",
+   "meaning": "拘泥不知變通，妄想不勞而獲",
+   "explain": "守著樹樁等兔子再撞上來"
+  },
+  {
+   "idiom": "亡羊補牢",
+   "meaning": "出錯後及時補救，還來得及",
+   "explain": "羊跑了再修羊圈，仍可防止再失"
+  },
+  {
+   "idiom": "刻舟求劍",
+   "meaning": "拘泥成例，不知變通",
+   "explain": "在船邊刻記號找落水的劍"
+  },
+  {
+   "idiom": "掩耳盜鈴",
+   "meaning": "自欺欺人",
+   "explain": "捂住耳朵偷鈴鐺，以為別人聽不見"
+  },
+  {
+   "idiom": "井底之蛙",
+   "meaning": "見識短淺的人",
+   "explain": "井底青蛙只看見一小片天"
+  },
+  {
+   "idiom": "狐假虎威",
+   "meaning": "仗著別人的勢力欺壓人",
+   "explain": "狐狸借老虎威風嚇百獸"
+  },
+  {
+   "idiom": "杯弓蛇影",
+   "meaning": "疑神疑鬼，自相驚擾",
+   "explain": "把杯中弓影誤認作蛇"
+  },
+  {
+   "idiom": "對牛彈琴",
+   "meaning": "對不懂道理的人講道理，白費力氣",
+   "explain": "牛聽不懂琴聲"
+  },
+  {
+   "idiom": "葉公好龍",
+   "meaning": "表面愛好某事物，實際並非真愛",
+   "explain": "葉公愛龍圖案，真龍來卻嚇跑"
+  },
+  {
+   "idiom": "朝三暮四",
+   "meaning": "反覆無常",
+   "explain": "早上三個晚上四個，喻變來變去"
+  },
+  {
+   "idiom": "朝秦暮楚",
+   "meaning": "反覆無常，立場不定",
+   "explain": "早晨屬秦晚上屬楚"
+  },
+  {
+   "idiom": "一目十行",
+   "meaning": "閱讀速度很快",
+   "explain": "一眼看十行"
+  },
+  {
+   "idiom": "一心二用",
+   "meaning": "同時做兩件事，注意力不專",
+   "explain": "一顆心分作兩用"
+  },
+  {
+   "idiom": "三心二意",
+   "meaning": "心意不定，猶豫不決",
+   "explain": "三顆心兩個意，拿不定主意"
+  },
+  {
+   "idiom": "四面楚歌",
+   "meaning": "陷入孤立無援的困境",
+   "explain": "四面都傳來楚國歌聲"
+  },
+  {
+   "idiom": "五顏六色",
+   "meaning": "色彩繽紛",
+   "explain": "五種顏色六種色彩，形容多彩"
+  },
+  {
+   "idiom": "六神無主",
+   "meaning": "驚慌失措，沒了主意",
+   "explain": "六神指心肺肝腎脾膽"
+  },
+  {
+   "idiom": "七上八下",
+   "meaning": "心神不安",
+   "explain": "心七上八下跳動"
+  },
+  {
+   "idiom": "八仙過海",
+   "meaning": "各顯神通",
+   "explain": "八仙各憑本事渡海"
+  },
+  {
+   "idiom": "九牛一毛",
+   "meaning": "極微小，不足道",
+   "explain": "九頭牛身上的一根毛"
+  },
+  {
+   "idiom": "十全十美",
+   "meaning": "完美無缺",
+   "explain": "十全十美毫無缺點"
+  },
+  {
+   "idiom": "百發百中",
+   "meaning": "射箭或做事每次都成功",
+   "explain": "射一百次中一百次"
+  },
+  {
+   "idiom": "千方百計",
+   "meaning": "想盡各種辦法",
+   "explain": "千種方法百種計策"
+  },
+  {
+   "idiom": "萬眾一心",
+   "meaning": "眾人同心協力",
+   "explain": "萬人一條心"
+  },
+  {
+   "idiom": "心猿意馬",
+   "meaning": "心思不定，難以專注",
+   "explain": "心如猿猴意如野馬"
+  },
+  {
+   "idiom": "心花怒放",
+   "meaning": "高興極了",
+   "explain": "心裡的花盛開"
+  },
+  {
+   "idiom": "心平氣和",
+   "meaning": "心情平靜，態度溫和",
+   "explain": "心平氣和不激動"
+  },
+  {
+   "idiom": "心照不宣",
+   "meaning": "彼此心裡明白，不必說出",
+   "explain": "心裡照亮不必宣說"
+  },
+  {
+   "idiom": "心不在焉",
+   "meaning": "心思不在這裡，不專心",
+   "explain": "焉指這裡"
+  },
+  {
+   "idiom": "目不轉睛",
+   "meaning": "注意力集中地看",
+   "explain": "眼睛不轉動"
+  },
+  {
+   "idiom": "目瞪口呆",
+   "meaning": "驚訝得說不出話",
+   "explain": "瞪著眼發呆"
+  },
+  {
+   "idiom": "耳目一新",
+   "meaning": "所見所聞煥然一新",
+   "explain": "耳朵眼睛都覺得新"
+  },
+  {
+   "idiom": "口若懸河",
+   "meaning": "說話滔滔不絕",
+   "explain": "口如懸河傾瀉"
+  },
+  {
+   "idiom": "口是心非",
+   "meaning": "嘴上說的與心裡想的不同",
+   "explain": "口是心非不一致"
+  },
+  {
+   "idiom": "手忙腳亂",
+   "meaning": "做事慌亂無條理",
+   "explain": "手腳都忙亂"
+  },
+  {
+   "idiom": "手到擒來",
+   "meaning": "做事容易，毫不費力",
+   "explain": "手一到就擒住"
+  },
+  {
+   "idiom": "足智多謀",
+   "meaning": "智慧豐富，計謀很多",
+   "explain": "足夠智慧多計謀"
+  },
+  {
+   "idiom": "頭頭是道",
+   "meaning": "說話做事很有條理",
+   "explain": "每件事都合道理"
+  },
+  {
+   "idiom": "面面俱到",
+   "meaning": "各方面都照顧到",
+   "explain": "每一面都到"
+  },
+  {
+   "idiom": "面紅耳赤",
+   "meaning": "激動或羞愧得臉紅",
+   "explain": "臉紅耳朵紅"
+  },
+  {
+   "idiom": "眉開眼笑",
+   "meaning": "高興愉快的樣子",
+   "explain": "眉毛展開眼睛笑"
+  },
+  {
+   "idiom": "眉飛色舞",
+   "meaning": "得意興奮的樣子",
+   "explain": "眉毛飛舞神色飛揚"
+  },
+  {
+   "idiom": "唇亡齒寒",
+   "meaning": "利害相關，休戚與共",
+   "explain": "嘴唇沒了牙齒受寒"
+  },
+  {
+   "idiom": "脣槍舌劍",
+   "meaning": "言語交鋒激烈",
+   "explain": "嘴唇如槍舌頭如劍"
+  },
+  {
+   "idiom": "舌燦蓮花",
+   "meaning": "能言善道",
+   "explain": "舌頭如蓮花綻放"
+  },
+  {
+   "idiom": "鐵石心腸",
+   "meaning": "心腸硬，不為所動",
+   "explain": "心如鐵石"
+  },
+  {
+   "idiom": "鐵面無私",
+   "meaning": "公正不徇私",
+   "explain": "臉如鐵面不講私情"
+  },
+  {
+   "idiom": "金玉良言",
+   "meaning": "寶貴的勸告",
+   "explain": "如金玉般珍貴的話"
+  },
+  {
+   "idiom": "金碧輝煌",
+   "meaning": "建築華麗耀眼",
+   "explain": "金碧交輝"
+  },
+  {
+   "idiom": "玉潔冰清",
+   "meaning": "品德高潔",
+   "explain": "如玉潔如冰清"
+  },
+  {
+   "idiom": "冰雪聰明",
+   "meaning": "聰明伶俐",
+   "explain": "如冰雪般聰明"
+  },
+  {
+   "idiom": "雪中送炭",
+   "meaning": "在人困難時給予幫助",
+   "explain": "下雪天送炭取暖"
+  },
+  {
+   "idiom": "錦上添花",
+   "meaning": "好上加好",
+   "explain": "錦緞上再添花"
+  },
+  {
+   "idiom": "火上加油",
+   "meaning": "使情況更嚴重",
+   "explain": "火上澆油"
+  },
+  {
+   "idiom": "水落石出",
+   "meaning": "真相大白",
+   "explain": "水退石頭露出"
+  },
+  {
+   "idiom": "水深火熱",
+   "meaning": "處境極艱難",
+   "explain": "如在深水熱火中"
+  },
+  {
+   "idiom": "山窮水盡",
+   "meaning": "陷入絕境",
+   "explain": "山到盡頭水也枯竭"
+  },
+  {
+   "idiom": "山明水秀",
+   "meaning": "風景優美",
+   "explain": "山明亮水秀麗"
+  },
+  {
+   "idiom": "天長地久",
+   "meaning": "時間長久",
+   "explain": "天長地久不變"
+  },
+  {
+   "idiom": "天翻地覆",
+   "meaning": "變化巨大",
+   "explain": "天翻過來地覆過去"
+  },
+  {
+   "idiom": "天涯海角",
+   "meaning": "極遠的地方",
+   "explain": "天的邊海的角"
+  },
+  {
+   "idiom": "日新月異",
+   "meaning": "進步變化很快",
+   "explain": "每天每月都不同"
+  },
+  {
+   "idiom": "日積月累",
+   "meaning": "長期累積",
+   "explain": "一天天一月月累積"
+  },
+  {
+   "idiom": "風平浪靜",
+   "meaning": "平靜無事",
+   "explain": "風停浪靜"
+  },
+  {
+   "idiom": "風起雲湧",
+   "meaning": "事物蓬勃興起",
+   "explain": "風起雲湧動"
+  },
+  {
+   "idiom": "風馳電掣",
+   "meaning": "速度極快",
+   "explain": "如風奔馳如電閃"
+  },
+  {
+   "idiom": "雷厲風行",
+   "meaning": "執行迅速嚴厲",
+   "explain": "如雷如風"
+  },
+  {
+   "idiom": "雨後春筍",
+   "meaning": "新事物大量湧現",
+   "explain": "雨後竹筍冒出"
+  },
+  {
+   "idiom": "春風化雨",
+   "meaning": "教育感化",
+   "explain": "春風和雨滋潤萬物"
+  },
+  {
+   "idiom": "秋高氣爽",
+   "meaning": "秋天晴朗涼爽",
+   "explain": "秋空高氣清爽"
+  },
+  {
+   "idiom": "冬暖夏涼",
+   "meaning": "冬天暖夏天涼",
+   "explain": "形容氣候或居所舒適"
+  },
+  {
+   "idiom": "花團錦簇",
+   "meaning": "繁華美麗",
+   "explain": "花如團錦如簇"
+  },
+  {
+   "idiom": "花言巧語",
+   "meaning": "虛假動聽的話",
+   "explain": "花巧的言語"
+  },
+  {
+   "idiom": "草木皆兵",
+   "meaning": "驚慌時疑神疑鬼",
+   "explain": "草木都像士兵"
+  },
+  {
+   "idiom": "草菅人命",
+   "meaning": "輕視人命",
+   "explain": "把人命當草芥"
+  },
+  {
+   "idiom": "樹大招風",
+   "meaning": "名氣大易惹是非",
+   "explain": "大樹招來風"
+  },
+  {
+   "idiom": "根深蒂固",
+   "meaning": "基礎穩固，不易動搖",
+   "explain": "根深蒂固"
+  },
+  {
+   "idiom": "枝繁葉茂",
+   "meaning": "枝葉繁盛",
+   "explain": "枝多葉盛"
+  },
+  {
+   "idiom": "瓜熟蒂落",
+   "meaning": "時機成熟自然成功",
+   "explain": "瓜熟蒂自然落"
+  },
+  {
+   "idiom": "水到渠成",
+   "meaning": "條件成熟自然成功",
+   "explain": "水到渠自然成"
+  },
+  {
+   "idiom": "順水推舟",
+   "meaning": "順勢而為",
+   "explain": "順著水推船"
+  },
+  {
+   "idiom": "逆水行舟",
+   "meaning": "不進則退，須努力",
+   "explain": "逆流划船"
+  },
+  {
+   "idiom": "同舟共濟",
+   "meaning": "同心協力渡難關",
+   "explain": "同船一起渡河"
+  },
+  {
+   "idiom": "破釜沉舟",
+   "meaning": "下定決心，不留退路",
+   "explain": "砸鍋沉船"
+  },
+  {
+   "idiom": "刻不容緩",
+   "meaning": "情勢緊迫，不能拖延",
+   "explain": "一刻不能緩"
+  },
+  {
+   "idiom": "迫在眉睫",
+   "meaning": "事情緊迫就在眼前",
+   "explain": "迫近眉毛睫毛"
+  },
+  {
+   "idiom": "燃眉之急",
+   "meaning": "非常緊迫的困難",
+   "explain": "火燒眉毛"
+  },
+  {
+   "idiom": "當務之急",
+   "meaning": "當前最急要辦的事",
+   "explain": "當下任務最急"
+  },
+  {
+   "idiom": "緩兵之計",
+   "meaning": "拖延時間的計策",
+   "explain": "延緩敵兵"
+  },
+  {
+   "idiom": "兵不厭詐",
+   "meaning": "用兵不嫌詐術",
+   "explain": "兵家不排斥欺詐"
+  },
+  {
+   "idiom": "紙上談兵",
+   "meaning": "空談理論不能實踐",
+   "explain": "在紙上談打仗"
+  },
+  {
+   "idiom": "草船借箭",
+   "meaning": "運用智謀借力",
+   "explain": "草船向敵借箭"
+  },
+  {
+   "idiom": "望梅止渴",
+   "meaning": "用空想安慰自己",
+   "explain": "望梅子解渴"
+  },
+  {
+   "idiom": "畫餅充飢",
+   "meaning": "用空想安慰自己",
+   "explain": "畫餅填飢"
+  },
+  {
+   "idiom": "望洋興嘆",
+   "meaning": "因力量不足而感嘆",
+   "explain": "望著大海嘆息"
+  },
+  {
+   "idiom": "望塵莫及",
+   "meaning": "遠遠趕不上",
+   "explain": "望著塵土追不上"
+  },
+  {
+   "idiom": "鞭長莫及",
+   "meaning": "力量達不到",
+   "explain": "鞭子長也打不到"
+  },
+  {
+   "idiom": "力不從心",
+   "meaning": "心想做但力量不足",
+   "explain": "力量不跟從心願"
+  },
+  {
+   "idiom": "力挽狂瀾",
+   "meaning": "竭力挽救危局",
+   "explain": "挽回狂瀾"
+  },
+  {
+   "idiom": "獨木難支",
+   "meaning": "一人難撐大局",
+   "explain": "一根木頭難支撐"
+  },
+  {
+   "idiom": "眾志成城",
+   "meaning": "眾人同心力量強大",
+   "explain": "眾人意志如城牆"
+  },
+  {
+   "idiom": "齊心協力",
+   "meaning": "同心合力",
+   "explain": "齊心協力合作"
+  },
+  {
+   "idiom": "同心同德",
+   "meaning": "思想行動一致",
+   "explain": "同心同德"
+  },
+  {
+   "idiom": "異口同聲",
+   "meaning": "大家說法一致",
+   "explain": "不同口同一聲"
+  },
+  {
+   "idiom": "眾口鑠金",
+   "meaning": "輿論力量大，可混淆是非",
+   "explain": "眾口能熔金"
+  },
+  {
+   "idiom": "三人成虎",
+   "meaning": "謠言傳多了使人信以為真",
+   "explain": "三人說有虎便信"
+  },
+  {
+   "idiom": "以訛傳訛",
+   "meaning": "把錯誤消息傳播開",
+   "explain": "用錯誤傳錯誤"
+  },
+  {
+   "idiom": "道聽塗說",
+   "meaning": "沒有根據的傳聞",
+   "explain": "路上聽來路上說"
+  },
+  {
+   "idiom": "捕風捉影",
+   "meaning": "說話做事毫無根據",
+   "explain": "捕捉風影"
+  },
+  {
+   "idiom": "無中生有",
+   "meaning": "憑空捏造",
+   "explain": "沒有卻生出"
+  },
+  {
+   "idiom": "有備無患",
+   "meaning": "事先準備就不怕禍患",
+   "explain": "有準備無憂患"
+  },
+  {
+   "idiom": "防患未然",
+   "meaning": "在禍患發生前預防",
+   "explain": "防止未發生的禍患"
+  },
+  {
+   "idiom": "未雨綢繆",
+   "meaning": "事先做好準備",
+   "explain": "沒下雨先修門窗"
+  },
+  {
+   "idiom": "居安思危",
+   "meaning": "安逸時想到危險",
+   "explain": "居安思危"
+  },
+  {
+   "idiom": "臨渴掘井",
+   "meaning": "事到臨頭才想辦法",
+   "explain": "口渴才挖井"
+  },
+  {
+   "idiom": "臨陣磨槍",
+   "meaning": "事到臨頭才準備",
+   "explain": "上陣前磨槍"
+  },
+  {
+   "idiom": "抱佛腳",
+   "meaning": "平時不努力，臨時慌忙求助",
+   "explain": "抱佛腳求救"
+  },
+  {
+   "idiom": "亡命之徒",
+   "meaning": "不顧性命作惡的人",
+   "explain": "逃亡的人"
+  },
+  {
+   "idiom": "漏網之魚",
+   "meaning": "僥倖逃脫的人",
+   "explain": "漏出網的魚"
+  },
+  {
+   "idiom": "驚弓之鳥",
+   "meaning": "受過驚嚇遇事恐懼",
+   "explain": "被弓嚇過的鳥"
+  },
+  {
+   "idiom": "甕中之鱉",
+   "meaning": "逃不掉的人或物",
+   "explain": "甕裡的鱉"
+  },
+  {
+   "idiom": "籠中之鳥",
+   "meaning": "失去自由的人",
+   "explain": "籠子裡的鳥"
+  },
+  {
+   "idiom": "池魚之殃",
+   "meaning": "無故受牽連",
+   "explain": "池魚受災"
+  },
+  {
+   "idiom": "城門失火殃及池魚",
+   "meaning": "無故受牽連",
+   "explain": "城門失火池魚遭殃"
+  },
+  {
+   "idiom": "螳螂捕蟬黃雀在後",
+   "meaning": "只顧眼前不顧後患",
+   "explain": "螳螂捕蟬黃雀在後"
+  },
+  {
+   "idiom": "鷸蚌相爭漁翁得利",
+   "meaning": "雙方爭鬥第三者得利",
+   "explain": "鷸蚌相爭漁翁得利"
+  },
+  {
+   "idiom": "鶴立雞群",
+   "meaning": "才能出眾",
+   "explain": "鶴站在雞群中"
+  },
+  {
+   "idiom": "雞犬不寧",
+   "meaning": "騷擾得不得安寧",
+   "explain": "雞犬都不安寧"
+  },
+  {
+   "idiom": "狗急跳牆",
+   "meaning": "走投無路時不顧一切",
+   "explain": "狗急跳牆"
+  },
+  {
+   "idiom": "狼吞虎嚥",
+   "meaning": "吃東西又急又猛",
+   "explain": "狼虎吞嚥"
+  },
+  {
+   "idiom": "狼心狗肺",
+   "meaning": "心腸狠毒忘恩負義",
+   "explain": "狼心狗肺"
+  },
+  {
+   "idiom": "虎頭蛇尾",
+   "meaning": "做事有始無終",
+   "explain": "虎頭蛇尾"
+  },
+  {
+   "idiom": "虎視眈眈",
+   "meaning": "貪婪地注視，伺機下手",
+   "explain": "老虎注視"
+  },
+  {
+   "idiom": "龍飛鳳舞",
+   "meaning": "書法筆勢有力或姿態飛舞",
+   "explain": "龍飛鳳舞"
+  },
+  {
+   "idiom": "龍爭虎鬥",
+   "meaning": "競爭激烈",
+   "explain": "龍虎爭鬥"
+  },
+  {
+   "idiom": "畫龍點睛",
+   "meaning": "在關鍵處加一筆使更生動",
+   "explain": "畫龍點眼睛"
+  },
+  {
+   "idiom": "守口如瓶",
+   "meaning": "嚴守秘密不說",
+   "explain": "嘴如瓶口"
+  },
+  {
+   "idiom": "守望相助",
+   "meaning": "互相守望幫助",
+   "explain": "守望相助"
+  },
+  {
+   "idiom": "安居樂業",
+   "meaning": "生活安定愉快工作",
+   "explain": "安居樂業"
+  },
+  {
+   "idiom": "安然無恙",
+   "meaning": "平安無事",
+   "explain": "安然沒有疾病"
+  },
+  {
+   "idiom": "平安無事",
+   "meaning": "平安沒有事故",
+   "explain": "平安無事"
+  },
+  {
+   "idiom": "化險為夷",
+   "meaning": "轉危為安",
+   "explain": "化險為平"
+  },
+  {
+   "idiom": "轉危為安",
+   "meaning": "由危險轉為平安",
+   "explain": "轉危為安"
+  },
+  {
+   "idiom": "逢凶化吉",
+   "meaning": "遇凶險轉為吉祥",
+   "explain": "逢凶化吉"
+  },
+  {
+   "idiom": "吉人天相",
+   "meaning": "好人有天保佑",
+   "explain": "吉人天相"
+  },
+  {
+   "idiom": "天賜良機",
+   "meaning": "天給的好機會",
+   "explain": "天賜良機"
+  },
+  {
+   "idiom": "千載難逢",
+   "meaning": "機會難得",
+   "explain": "千年難遇"
+  },
+  {
+   "idiom": "稍縱即逝",
+   "meaning": "機會一放鬆就消失",
+   "explain": "稍縱即逝"
+  },
+  {
+   "idiom": "機不可失",
+   "meaning": "機會不可錯過",
+   "explain": "機不可失"
+  },
+  {
+   "idiom": "時不我待",
+   "meaning": "時間不等人",
+   "explain": "時不我待"
+  },
+  {
+   "idiom": "光陰似箭",
+   "meaning": "時間過得快",
+   "explain": "光陰如箭"
+  },
+  {
+   "idiom": "日月如梭",
+   "meaning": "時間過得快",
+   "explain": "日月如梭"
+  },
+  {
+   "idiom": "白駒過隙",
+   "meaning": "時間過得極快",
+   "explain": "白馬過縫隙"
+  }
+ ],
+ "classical": [
+  {
+   "word": "吾",
+   "meaning": "我",
+   "explain": "吾是第一人稱代詞"
+  },
+  {
+   "word": "汝",
+   "meaning": "你",
+   "explain": "汝是第二人稱代詞"
+  },
+  {
+   "word": "爾",
+   "meaning": "你",
+   "explain": "爾可作第二人稱代詞"
+  },
+  {
+   "word": "彼",
+   "meaning": "他或那",
+   "explain": "彼指對方或那"
+  },
+  {
+   "word": "此",
+   "meaning": "這",
+   "explain": "此指這"
+  },
+  {
+   "word": "何",
+   "meaning": "什麼",
+   "explain": "何是疑問詞"
+  },
+  {
+   "word": "孰",
+   "meaning": "誰或哪一個",
+   "explain": "孰用於疑問或比較"
+  },
+  {
+   "word": "安",
+   "meaning": "哪裡或怎麼",
+   "explain": "安用於疑問"
+  },
+  {
+   "word": "焉",
+   "meaning": "哪裡或於此",
+   "explain": "焉兼詞或疑問詞"
+  },
+  {
+   "word": "哉",
+   "meaning": "語氣詞",
+   "explain": "哉表感嘆或疑問語氣"
+  },
+  {
+   "word": "乎",
+   "meaning": "嗎",
+   "explain": "乎表疑問語氣"
+  },
+  {
+   "word": "邪",
+   "meaning": "嗎",
+   "explain": "邪通耶，表疑問"
+  },
+  {
+   "word": "蓋",
+   "meaning": "大概或因為",
+   "explain": "蓋表推測或原因"
+  },
+  {
+   "word": "夫",
+   "meaning": "發語詞",
+   "explain": "夫置句首發語"
+  },
+  {
+   "word": "惟",
+   "meaning": "只有",
+   "explain": "惟表僅僅"
+  },
+  {
+   "word": "獨",
+   "meaning": "只",
+   "explain": "獨表僅僅"
+  },
+  {
+   "word": "徒",
+   "meaning": "只或白白地",
+   "explain": "徒表僅僅或徒然"
+  },
+  {
+   "word": "乃",
+   "meaning": "於是或竟然",
+   "explain": "乃表承接或出乎意料"
+  },
+  {
+   "word": "遂",
+   "meaning": "於是",
+   "explain": "遂表承接"
+  },
+  {
+   "word": "因",
+   "meaning": "因此或憑藉",
+   "explain": "因表原因或憑藉"
+  },
+  {
+   "word": "故",
+   "meaning": "所以或緣故",
+   "explain": "故表結果或原因"
+  },
+  {
+   "word": "是以",
+   "meaning": "因此",
+   "explain": "是以表結果"
+  },
+  {
+   "word": "然而",
+   "meaning": "但是",
+   "explain": "然而表轉折"
+  },
+  {
+   "word": "然則",
+   "meaning": "那麼",
+   "explain": "然則表承接推論"
+  },
+  {
+   "word": "苟",
+   "meaning": "如果",
+   "explain": "苟表假設"
+  },
+  {
+   "word": "若",
+   "meaning": "如果或像",
+   "explain": "若表假設或比喻"
+  },
+  {
+   "word": "如",
+   "meaning": "像或如果",
+   "explain": "如表比喻或假設"
+  },
+  {
+   "word": "猶",
+   "meaning": "如同或還",
+   "explain": "猶表比喻或仍舊"
+  },
+  {
+   "word": "亦",
+   "meaning": "也",
+   "explain": "亦表同樣"
+  },
+  {
+   "word": "皆",
+   "meaning": "都",
+   "explain": "皆表全部"
+  },
+  {
+   "word": "咸",
+   "meaning": "都",
+   "explain": "咸表全部"
+  },
+  {
+   "word": "俱",
+   "meaning": "都",
+   "explain": "俱表全部"
+  },
+  {
+   "word": "悉",
+   "meaning": "全都",
+   "explain": "悉表全部"
+  },
+  {
+   "word": "莫",
+   "meaning": "沒有誰或不要",
+   "explain": "莫表否定或勸阻"
+  },
+  {
+   "word": "勿",
+   "meaning": "不要",
+   "explain": "勿表禁止"
+  },
+  {
+   "word": "毋",
+   "meaning": "不要",
+   "explain": "毋表禁止"
+  },
+  {
+   "word": "未",
+   "meaning": "尚未或沒有",
+   "explain": "未表否定"
+  },
+  {
+   "word": "既",
+   "meaning": "已經",
+   "explain": "既表已然"
+  },
+  {
+   "word": "嘗",
+   "meaning": "曾經",
+   "explain": "嘗表曾經"
+  },
+  {
+   "word": "始",
+   "meaning": "才或開始",
+   "explain": "始表才或開始"
+  },
+  {
+   "word": "方",
+   "meaning": "正或才",
+   "explain": "方表正在或才"
+  },
+  {
+   "word": "將",
+   "meaning": "將要",
+   "explain": "將表未來"
+  },
+  {
+   "word": "欲",
+   "meaning": "想要",
+   "explain": "欲表意願"
+  },
+  {
+   "word": "願",
+   "meaning": "希望",
+   "explain": "願表意願"
+  },
+  {
+   "word": "宜",
+   "meaning": "應該",
+   "explain": "宜表應當"
+  },
+  {
+   "word": "當",
+   "meaning": "應當或正在",
+   "explain": "當表應當或正在"
+  },
+  {
+   "word": "須",
+   "meaning": "必須",
+   "explain": "須表必須"
+  },
+  {
+   "word": "必",
+   "meaning": "一定",
+   "explain": "必表必然"
+  },
+  {
+   "word": "誠",
+   "meaning": "實在或如果",
+   "explain": "誠表確實或假設"
+  },
+  {
+   "word": "信",
+   "meaning": "確實",
+   "explain": "信表確實"
+  },
+  {
+   "word": "果",
+   "meaning": "果然",
+   "explain": "果表果然"
+  },
+  {
+   "word": "固",
+   "meaning": "本來或堅持",
+   "explain": "固表本來"
+  },
+  {
+   "word": "殊",
+   "meaning": "很或不同",
+   "explain": "殊表程度或不同"
+  },
+  {
+   "word": "甚",
+   "meaning": "很",
+   "explain": "甚表程度"
+  },
+  {
+   "word": "極",
+   "meaning": "非常",
+   "explain": "極表程度"
+  },
+  {
+   "word": "頗",
+   "meaning": "很或稍微",
+   "explain": "頗表程度"
+  },
+  {
+   "word": "稍",
+   "meaning": "稍微",
+   "explain": "稍表程度輕微"
+  },
+  {
+   "word": "略",
+   "meaning": "稍微或大略",
+   "explain": "略表程度或大略"
+  },
+  {
+   "word": "殆",
+   "meaning": "大概或危險",
+   "explain": "殆表推測或危險"
+  },
+  {
+   "word": "遽",
+   "meaning": "突然",
+   "explain": "遽表突然"
+  },
+  {
+   "word": "卒",
+   "meaning": "終於或士兵",
+   "explain": "卒表終於或士兵"
+  },
+  {
+   "word": "竟",
+   "meaning": "竟然或終於",
+   "explain": "竟表出乎意料或終於"
+  },
+  {
+   "word": "顧",
+   "meaning": "只是或回頭看",
+   "explain": "顧表僅僅或回顧"
+  },
+  {
+   "word": "但",
+   "meaning": "只",
+   "explain": "但表僅僅"
+  },
+  {
+   "word": "僅",
+   "meaning": "只",
+   "explain": "僅表僅僅"
+  },
+  {
+   "word": "特",
+   "meaning": "只",
+   "explain": "特表僅僅"
+  },
+  {
+   "word": "直",
+   "meaning": "只或徑直",
+   "explain": "直表僅僅或直接"
+  },
+  {
+   "word": "姑",
+   "meaning": "姑且",
+   "explain": "姑表姑且"
+  },
+  {
+   "word": "聊",
+   "meaning": "姑且",
+   "explain": "聊表姑且"
+  },
+  {
+   "word": "且",
+   "meaning": "姑且或將要",
+   "explain": "且表姑且或將要"
+  },
+  {
+   "word": "尚",
+   "meaning": "還",
+   "explain": "尚表仍舊"
+  },
+  {
+   "word": "復",
+   "meaning": "又",
+   "explain": "復表再次"
+  },
+  {
+   "word": "更",
+   "meaning": "再",
+   "explain": "更表再次"
+  },
+  {
+   "word": "於",
+   "meaning": "在、對或比",
+   "explain": "於是介詞"
+  },
+  {
+   "word": "以",
+   "meaning": "用、因為或把",
+   "explain": "以是介詞"
+  },
+  {
+   "word": "為",
+   "meaning": "替、因為或被",
+   "explain": "為可表被動"
+  },
+  {
+   "word": "被",
+   "meaning": "被",
+   "explain": "被表被動"
+  },
+  {
+   "word": "見",
+   "meaning": "被",
+   "explain": "見表被動"
+  },
+  {
+   "word": "受",
+   "meaning": "被",
+   "explain": "受表被動"
+  },
+  {
+   "word": "諸",
+   "meaning": "之於或眾",
+   "explain": "諸是兼詞或眾"
+  },
+  {
+   "word": "是",
+   "meaning": "這",
+   "explain": "是指示代詞"
+  },
+  {
+   "word": "斯",
+   "meaning": "這",
+   "explain": "斯是指示代詞"
+  },
+  {
+   "word": "之",
+   "meaning": "的、他或往",
+   "explain": "之用法多樣"
+  },
+  {
+   "word": "其",
+   "meaning": "他的或那",
+   "explain": "其是代詞"
+  },
+  {
+   "word": "厥",
+   "meaning": "他的",
+   "explain": "厥是代詞"
+  },
+  {
+   "word": "而",
+   "meaning": "而且或卻",
+   "explain": "而表並列或轉折"
+  },
+  {
+   "word": "則",
+   "meaning": "就",
+   "explain": "則表承接"
+  },
+  {
+   "word": "即",
+   "meaning": "就或靠近",
+   "explain": "即表承接或接近"
+  },
+  {
+   "word": "便",
+   "meaning": "就",
+   "explain": "便表承接"
+  },
+  {
+   "word": "雖",
+   "meaning": "雖然",
+   "explain": "雖表讓步"
+  },
+  {
+   "word": "縱",
+   "meaning": "即使",
+   "explain": "縱表讓步假設"
+  },
+  {
+   "word": "使",
+   "meaning": "假使或讓",
+   "explain": "使表假設或使令"
+  },
+  {
+   "word": "令",
+   "meaning": "讓或命令",
+   "explain": "令表使令"
+  },
+  {
+   "word": "謂",
+   "meaning": "說或叫做",
+   "explain": "謂表說或稱"
+  },
+  {
+   "word": "曰",
+   "meaning": "說",
+   "explain": "曰表說"
+  },
+  {
+   "word": "云",
+   "meaning": "說",
+   "explain": "云表說"
+  },
+  {
+   "word": "言",
+   "meaning": "說",
+   "explain": "言表說"
+  },
+  {
+   "word": "語",
+   "meaning": "告訴",
+   "explain": "語表告訴"
+  },
+  {
+   "word": "謀",
+   "meaning": "謀劃",
+   "explain": "謀表謀劃"
+  },
+  {
+   "word": "圖",
+   "meaning": "謀劃",
+   "explain": "圖表謀劃"
+  },
+  {
+   "word": "慮",
+   "meaning": "考慮",
+   "explain": "慮表考慮"
+  },
+  {
+   "word": "思",
+   "meaning": "思考",
+   "explain": "思表思考"
+  },
+  {
+   "word": "念",
+   "meaning": "想念",
+   "explain": "念表想念"
+  },
+  {
+   "word": "懷",
+   "meaning": "懷念或懷抱",
+   "explain": "懷表懷念"
+  },
+  {
+   "word": "慕",
+   "meaning": "羨慕",
+   "explain": "慕表羨慕"
+  },
+  {
+   "word": "敬",
+   "meaning": "尊敬",
+   "explain": "敬表尊敬"
+  },
+  {
+   "word": "畏",
+   "meaning": "害怕或敬畏",
+   "explain": "畏表害怕敬畏"
+  },
+  {
+   "word": "懼",
+   "meaning": "害怕",
+   "explain": "懼表害怕"
+  },
+  {
+   "word": "恐",
+   "meaning": "害怕或恐怕",
+   "explain": "恐表害怕推測"
+  },
+  {
+   "word": "患",
+   "meaning": "擔憂或災禍",
+   "explain": "患表擔憂災禍"
+  },
+  {
+   "word": "憂",
+   "meaning": "擔憂",
+   "explain": "憂表擔憂"
+  },
+  {
+   "word": "哀",
+   "meaning": "悲傷",
+   "explain": "哀表悲傷"
+  },
+  {
+   "word": "悲",
+   "meaning": "悲傷",
+   "explain": "悲表悲傷"
+  },
+  {
+   "word": "喜",
+   "meaning": "高興",
+   "explain": "喜表高興"
+  },
+  {
+   "word": "怒",
+   "meaning": "生氣",
+   "explain": "怒表生氣"
+  },
+  {
+   "word": "怨",
+   "meaning": "怨恨",
+   "explain": "怨表怨恨"
+  },
+  {
+   "word": "悔",
+   "meaning": "後悔",
+   "explain": "悔表後悔"
+  },
+  {
+   "word": "愧",
+   "meaning": "慚愧",
+   "explain": "愧表慚愧"
+  },
+  {
+   "word": "羞",
+   "meaning": "羞恥",
+   "explain": "羞表羞恥"
+  },
+  {
+   "word": "恥",
+   "meaning": "羞恥",
+   "explain": "恥表羞恥"
+  }
+ ],
+ "author": [
+  {
+   "work": "離騷",
+   "author": "屈原",
+   "explain": "屈原作離騷，楚辭代表"
+  },
+  {
+   "work": "史記",
+   "author": "司馬遷",
+   "explain": "司馬遷作史記，紀傳體通史"
+  },
+  {
+   "work": "漢書",
+   "author": "班固",
+   "explain": "班固作漢書，紀傳體斷代史"
+  },
+  {
+   "work": "後漢書",
+   "author": "范曄",
+   "explain": "范曄作後漢書"
+  },
+  {
+   "work": "三國志",
+   "author": "陳壽",
+   "explain": "陳壽作三國志"
+  },
+  {
+   "work": "資治通鑑",
+   "author": "司馬光",
+   "explain": "司馬光主編資治通鑑，編年體"
+  },
+  {
+   "work": "四書集注",
+   "author": "朱熹",
+   "explain": "朱熹作四書集注"
+  },
+  {
+   "work": "傳習錄",
+   "author": "王陽明",
+   "explain": "王陽明弟子記錄傳習錄"
+  },
+  {
+   "work": "紅樓夢",
+   "author": "曹雪芹",
+   "explain": "曹雪芹作紅樓夢"
+  },
+  {
+   "work": "水滸傳",
+   "author": "施耐庵",
+   "explain": "施耐庵作水滸傳"
+  },
+  {
+   "work": "三國演義",
+   "author": "羅貫中",
+   "explain": "羅貫中作三國演義"
+  },
+  {
+   "work": "西遊記",
+   "author": "吳承恩",
+   "explain": "吳承恩作西遊記"
+  },
+  {
+   "work": "聊齋誌異",
+   "author": "蒲松齡",
+   "explain": "蒲松齡作聊齋誌異"
+  },
+  {
+   "work": "儒林外史",
+   "author": "吳敬梓",
+   "explain": "吳敬梓作儒林外史"
+  },
+  {
+   "work": "老殘遊記",
+   "author": "劉鶚",
+   "explain": "劉鶚作老殘遊記"
+  },
+  {
+   "work": "鏡花緣",
+   "author": "李汝珍",
+   "explain": "李汝珍作鏡花緣"
+  },
+  {
+   "work": "桃花源記",
+   "author": "陶淵明",
+   "explain": "陶淵明作桃花源記"
+  },
+  {
+   "work": "蘭亭集序",
+   "author": "王羲之",
+   "explain": "王羲之作蘭亭集序"
+  },
+  {
+   "work": "醉翁亭記",
+   "author": "歐陽脩",
+   "explain": "歐陽脩作醉翁亭記"
+  },
+  {
+   "work": "赤壁賦",
+   "author": "蘇軾",
+   "explain": "蘇軾作赤壁賦"
+  },
+  {
+   "work": "岳陽樓記",
+   "author": "范仲淹",
+   "explain": "范仲淹作岳陽樓記"
+  },
+  {
+   "work": "小石潭記",
+   "author": "柳宗元",
+   "explain": "柳宗元作小石潭記，永州八記之一"
+  },
+  {
+   "work": "師說",
+   "author": "韓愈",
+   "explain": "韓愈作師說"
+  },
+  {
+   "work": "陋室銘",
+   "author": "劉禹錫",
+   "explain": "劉禹錫作陋室銘"
+  },
+  {
+   "work": "愛蓮說",
+   "author": "周敦頤",
+   "explain": "周敦頤作愛蓮說"
+  },
+  {
+   "work": "出師表",
+   "author": "諸葛亮",
+   "explain": "諸葛亮作出師表"
+  },
+  {
+   "work": "陳情表",
+   "author": "李密",
+   "explain": "李密作陳情表"
+  },
+  {
+   "work": "報任安書",
+   "author": "司馬遷",
+   "explain": "司馬遷作報任安書"
+  },
+  {
+   "work": "過秦論",
+   "author": "賈誼",
+   "explain": "賈誼作過秦論"
+  },
+  {
+   "work": "六國論",
+   "author": "蘇洵",
+   "explain": "蘇洵作六國論"
+  },
+  {
+   "work": "傷仲永",
+   "author": "王安石",
+   "explain": "王安石作傷仲永"
+  },
+  {
+   "work": "項脊軒志",
+   "author": "歸有光",
+   "explain": "歸有光作項脊軒志"
+  },
+  {
+   "work": "晚遊六橋待月記",
+   "author": "袁宏道",
+   "explain": "袁宏道作晚遊六橋待月記"
+  },
+  {
+   "work": "左忠毅公逸事",
+   "author": "方苞",
+   "explain": "方苞作左忠毅公逸事"
+  },
+  {
+   "work": "諫逐客書",
+   "author": "李斯",
+   "explain": "李斯作諫逐客書"
+  },
+  {
+   "work": "畫菊自序",
+   "author": "鄭燮",
+   "explain": "鄭燮號板橋，作畫菊自序"
+  },
+  {
+   "work": "鹿港乘桴記",
+   "author": "洪繢",
+   "explain": "洪繢作鹿港乘桴記"
+  },
+  {
+   "work": "虬髯客傳",
+   "author": "杜光庭",
+   "explain": "杜光庭作虬髯客傳"
+  },
+  {
+   "work": "勞山道士",
+   "author": "蒲松齡",
+   "explain": "勞山道士出自蒲松齡聊齋誌異"
+  },
+  {
+   "work": "燭之武退秦師",
+   "author": "左丘明",
+   "explain": "燭之武退秦師出自左傳，相傳左丘明作"
+  },
+  {
+   "work": "吶喊",
+   "author": "魯迅",
+   "explain": "魯迅小說集吶喊"
+  },
+  {
+   "work": "狂人日記",
+   "author": "魯迅",
+   "explain": "魯迅作狂人日記"
+  },
+  {
+   "work": "阿Q正傳",
+   "author": "魯迅",
+   "explain": "魯迅作阿Q正傳"
+  },
+  {
+   "work": "背影",
+   "author": "朱自清",
+   "explain": "朱自清作背影"
+  },
+  {
+   "work": "荷塘月色",
+   "author": "朱自清",
+   "explain": "朱自清作荷塘月色"
+  },
+  {
+   "work": "寄小讀者",
+   "author": "冰心",
+   "explain": "冰心作寄小讀者"
+  },
+  {
+   "work": "駱駝祥子",
+   "author": "老舍",
+   "explain": "老舍作駱駝祥子"
+  },
+  {
+   "work": "茶館",
+   "author": "老舍",
+   "explain": "老舍作茶館"
+  },
+  {
+   "work": "邊城",
+   "author": "沈從文",
+   "explain": "沈從文作邊城"
+  },
+  {
+   "work": "傾城之戀",
+   "author": "張愛玲",
+   "explain": "張愛玲作傾城之戀"
+  },
+  {
+   "work": "圍城",
+   "author": "錢鍾書",
+   "explain": "錢鍾書作圍城"
+  },
+  {
+   "work": "子夜",
+   "author": "茅盾",
+   "explain": "茅盾作子夜"
+  },
+  {
+   "work": "鄉愁",
+   "author": "余光中",
+   "explain": "余光中作鄉愁"
+  },
+  {
+   "work": "錯誤",
+   "author": "鄭愁予",
+   "explain": "鄭愁予作錯誤，我達達的馬蹄"
+  },
+  {
+   "work": "一棵開花的樹",
+   "author": "席慕蓉",
+   "explain": "席慕蓉作一棵開花的樹"
+  },
+  {
+   "work": "撒哈拉的故事",
+   "author": "三毛",
+   "explain": "三毛作撒哈拉的故事"
+  },
+  {
+   "work": "野火集",
+   "author": "龍應台",
+   "explain": "龍應台作野火集"
+  },
+  {
+   "work": "目送",
+   "author": "龍應台",
+   "explain": "龍應台作目送"
+  },
+  {
+   "work": "臺北人",
+   "author": "白先勇",
+   "explain": "白先勇作臺北人"
+  },
+  {
+   "work": "兒子的大玩偶",
+   "author": "黃春明",
+   "explain": "黃春明作兒子的大玩偶"
+  },
+  {
+   "work": "嫁妝一牛車",
+   "author": "王禎和",
+   "explain": "王禎和作嫁妝一牛車"
+  },
+  {
+   "work": "一桿稱仔",
+   "author": "賴和",
+   "explain": "賴和作一桿稱仔"
+  },
+  {
+   "work": "送報伕",
+   "author": "楊逵",
+   "explain": "楊逵作送報伕"
+  },
+  {
+   "work": "原鄉人",
+   "author": "鍾理和",
+   "explain": "鍾理和作原鄉人"
+  },
+  {
+   "work": "城南舊事",
+   "author": "林海音",
+   "explain": "林海音作城南舊事"
+  },
+  {
+   "work": "橘子紅了",
+   "author": "琦君",
+   "explain": "琦君作橘子紅了"
+  },
+  {
+   "work": "地毯的那一端",
+   "author": "張曉風",
+   "explain": "張曉風作地毯的那一端"
+  },
+  {
+   "work": "水問",
+   "author": "簡媜",
+   "explain": "簡媜作水問"
+  },
+  {
+   "work": "討海人",
+   "author": "廖鴻基",
+   "explain": "廖鴻基作討海人"
+  },
+  {
+   "work": "天橋上的魔術師",
+   "author": "吳明益",
+   "explain": "吳明益作天橋上的魔術師"
+  },
+  {
+   "work": "古都",
+   "author": "朱天心",
+   "explain": "朱天心作古都"
+  },
+  {
+   "work": "殺夫",
+   "author": "李昂",
+   "explain": "李昂作殺夫"
+  },
+  {
+   "work": "亞細亞的孤兒",
+   "author": "吳濁流",
+   "explain": "吳濁流作亞細亞的孤兒"
+  },
+  {
+   "work": "魯冰花",
+   "author": "鍾肇政",
+   "explain": "鍾肇政作魯冰花"
+  },
+  {
+   "work": "巨流河",
+   "author": "齊邦媛",
+   "explain": "齊邦媛作巨流河"
+  },
+  {
+   "work": "春望",
+   "author": "杜甫",
+   "explain": "杜甫作春望，國破山河在"
+  },
+  {
+   "work": "將進酒",
+   "author": "李白",
+   "explain": "李白作將進酒"
+  },
+  {
+   "work": "長恨歌",
+   "author": "白居易",
+   "explain": "白居易作長恨歌"
+  },
+  {
+   "work": "琵琶行",
+   "author": "白居易",
+   "explain": "白居易作琵琶行"
+  },
+  {
+   "work": "山居秋暝",
+   "author": "王維",
+   "explain": "王維作山居秋暝"
+  },
+  {
+   "work": "春曉",
+   "author": "孟浩然",
+   "explain": "孟浩然作春曉"
+  },
+  {
+   "work": "阿房宮賦",
+   "author": "杜牧",
+   "explain": "杜牧作阿房宮賦"
+  },
+  {
+   "work": "水調歌頭",
+   "author": "蘇軾",
+   "explain": "蘇軾作水調歌頭，明月幾時有"
+  },
+  {
+   "work": "青玉案·元夕",
+   "author": "辛棄疾",
+   "explain": "辛棄疾作青玉案元夕"
+  },
+  {
+   "work": "聲聲慢",
+   "author": "李清照",
+   "explain": "李清照作聲聲慢，尋尋覓覓"
+  },
+  {
+   "work": "示兒",
+   "author": "陸游",
+   "explain": "陸游作示兒，死去元知萬事空"
+  },
+  {
+   "work": "正氣歌",
+   "author": "文天祥",
+   "explain": "文天祥作正氣歌"
+  },
+  {
+   "work": "滿江紅",
+   "author": "岳飛",
+   "explain": "岳飛作滿江紅，怒髮衝冠"
+  },
+  {
+   "work": "短歌行",
+   "author": "曹操",
+   "explain": "曹操作短歌行，對酒當歌"
+  },
+  {
+   "work": "洛神賦",
+   "author": "曹植",
+   "explain": "曹植作洛神賦"
+  },
+  {
+   "work": "飲酒",
+   "author": "陶淵明",
+   "explain": "陶淵明飲酒，結廬在人境"
+  },
+  {
+   "work": "滕王閣序",
+   "author": "王勃",
+   "explain": "王勃作滕王閣序"
+  },
+  {
+   "work": "登幽州臺歌",
+   "author": "陳子昂",
+   "explain": "陳子昂作登幽州臺歌"
+  },
+  {
+   "work": "春江花月夜",
+   "author": "張若虛",
+   "explain": "張若虛作春江花月夜"
+  },
+  {
+   "work": "燕歌行",
+   "author": "高適",
+   "explain": "高適作燕歌行"
+  },
+  {
+   "work": "白雪歌送武判官歸京",
+   "author": "岑參",
+   "explain": "岑參作白雪歌"
+  },
+  {
+   "work": "出塞",
+   "author": "王昌齡",
+   "explain": "王昌齡作出塞，秦時明月漢時關"
+  },
+  {
+   "work": "黃鶴樓",
+   "author": "崔顥",
+   "explain": "崔顥作黃鶴樓，昔人已乘黃鶴去"
+  },
+  {
+   "work": "遊子吟",
+   "author": "孟郊",
+   "explain": "孟郊作遊子吟，慈母手中線"
+  },
+  {
+   "work": "江雪",
+   "author": "柳宗元",
+   "explain": "柳宗元作江雪，千山鳥飛絕"
+  },
+  {
+   "work": "竹枝詞",
+   "author": "劉禹錫",
+   "explain": "劉禹錫作竹枝詞"
+  },
+  {
+   "work": "雁門太守行",
+   "author": "李賀",
+   "explain": "李賀作雁門太守行"
+  },
+  {
+   "work": "雨霖鈴",
+   "author": "柳永",
+   "explain": "柳永作雨霖鈴，寒蟬淒切"
+  },
+  {
+   "work": "鵲橋仙",
+   "author": "秦觀",
+   "explain": "秦觀作鵲橋仙，纖雲弄巧"
+  },
+  {
+   "work": "揚州慢",
+   "author": "姜夔",
+   "explain": "姜夔作揚州慢"
+  },
+  {
+   "work": "天淨沙·秋思",
+   "author": "馬致遠",
+   "explain": "馬致遠作天淨沙秋思，枯藤老樹昏鴉"
+  },
+  {
+   "work": "竇娥冤",
+   "author": "關漢卿",
+   "explain": "關漢卿作竇娥冤"
+  },
+  {
+   "work": "西廂記",
+   "author": "王實甫",
+   "explain": "王實甫作西廂記"
+  },
+  {
+   "work": "牡丹亭",
+   "author": "湯顯祖",
+   "explain": "湯顯祖作牡丹亭"
+  },
+  {
+   "work": "長生殿",
+   "author": "洪昇",
+   "explain": "洪昇作長生殿"
+  },
+  {
+   "work": "桃花扇",
+   "author": "孔尚任",
+   "explain": "孔尚任作桃花扇"
+  }
+ ]
+}

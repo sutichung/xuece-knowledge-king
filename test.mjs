@@ -178,6 +178,31 @@ function fakeClock() {
   const htmlSrc = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
   ok(htmlSrc.includes("重練全部錯題") && !htmlSrc.includes("最多 20 題"), "wrong review button says all, no 20 cap");
 }
+// 國文無限模式：詞庫量、每組有解釋、生成答案正確、解析不空白、不重複
+{
+  const lex = JSON.parse(fs.readFileSync(new URL("./src/gz-infinite.json", import.meta.url), "utf8"));
+  ok(lex.reading.length >= 100 && lex.idiom.length >= 100 && lex.classical.length >= 80 && lex.author.length >= 60,
+    "infinite lexicon sizes " + [lex.reading.length, lex.idiom.length, lex.classical.length, lex.author.length].join("/"));
+  ok(["reading", "idiom", "classical", "author"].every(k => lex[k].every(e => e.explain && Object.values(e).every(Boolean))),
+    "every lexicon entry has explain");
+  let seed = 42; const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const recent = [], keys = new Set(); let allOk = true;
+  for (let i = 0; i < 500; i++) {
+    const q = M.generateInfiniteQuestion(lex, recent, rng);
+    if (!q || q.options.length !== 4 || new Set(q.options).size !== 4 || !q.explain || q.answer < 0 || q.answer > 3) allOk = false;
+    if (keys.has(q.key)) allOk = false;
+    keys.add(q.key); recent.push(q.key);
+    // 答案須能在詞庫中找到對應正確值
+    const correct = q.options[q.answer];
+    const inLex = lex.reading.some(e => e.reading === correct) || lex.idiom.some(e => e.meaning === correct || e.idiom === correct) ||
+      lex.classical.some(e => e.meaning === correct || e.word === correct) || lex.author.some(e => e.author === correct || e.work === correct);
+    if (!inLex) allOk = false;
+    if (!q.explain.includes(correct)) allOk = false;
+  }
+  ok(allOk && keys.size === 500, "infinite generator: 500 questions, correct answers, explain present, no repeat keys");
+  const htmlSrc2 = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  ok(htmlSrc2.includes("btn-gz-infinite") && htmlSrc2.includes("無限模式"), "infinite mode entry in UI");
+}
 // 不重複發牌：整科發完零重複、跨場次未練先發、重置避開上一題
 {
   const bank = { "國文": Array.from({ length: 46 }, (_, i) => ({ id: "國文-" + i, subject: "國文" })) };

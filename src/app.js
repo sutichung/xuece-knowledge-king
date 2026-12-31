@@ -300,8 +300,70 @@ function loadWithRetry(attemptFn, opts) {
   });
   return run();
 }
+// 國文無限模式：詞庫程序生成原創題，答案由詞庫保證，每題必有解析
+function generateInfiniteQuestion(lex, recentKeys, rng) {
+  rng = rng || Math.random;
+  const recent = new Set(recentKeys || []);
+  const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+  const distractors = (pool, correct, getVal) => {
+    const vals = [...new Set(pool.map(getVal).filter((v) => v && v !== correct))];
+    const out = [];
+    while (out.length < 3 && vals.length) out.push(vals.splice(Math.floor(rng() * vals.length), 1)[0]);
+    return out;
+  };
+  const make = (cat, q, correct, ds, explain, key) => {
+    const options = [correct, ...ds];
+    for (let i = options.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [options[i], options[j]] = [options[j], options[i]]; }
+    return { id: "gz-inf-" + key, key, cat, q, options, answer: options.indexOf(correct), explain };
+  };
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const type = pick(["reading", "idiom", "idiomRev", "classical", "classicalRev", "author", "authorRev"]);
+    let item, result;
+    if (type === "reading") {
+      item = pick(lex.reading);
+      result = make("無限・形音義", "「" + item.word + "」的「" + item.char + "」讀音為何？", item.reading,
+        distractors(lex.reading, item.reading, (x) => x.reading),
+        "「" + item.word + "」的「" + item.char + "」讀" + item.reading + "。" + item.explain + "。", "reading:" + item.word + item.char);
+    } else if (type === "idiom") {
+      item = pick(lex.idiom);
+      result = make("無限・成語", "成語「" + item.idiom + "」的意思是？", item.meaning,
+        distractors(lex.idiom, item.meaning, (x) => x.meaning),
+        "「" + item.idiom + "」意思是" + item.meaning + "。" + item.explain + "。", "idiom:" + item.idiom);
+    } else if (type === "idiomRev") {
+      item = pick(lex.idiom);
+      const pool = lex.idiom.filter((x) => x.meaning !== item.meaning);
+      result = make("無限・成語", "下列哪個成語的意思是「" + item.meaning + "」？", item.idiom,
+        distractors(pool, item.idiom, (x) => x.idiom),
+        "「" + item.idiom + "」意思是" + item.meaning + "。" + item.explain + "。", "idiomRev:" + item.idiom);
+    } else if (type === "classical") {
+      item = pick(lex.classical);
+      result = make("無限・文言詞義", "文言詞「" + item.word + "」常見的意思是？", item.meaning,
+        distractors(lex.classical, item.meaning, (x) => x.meaning),
+        "「" + item.word + "」常見意思是" + item.meaning + "。" + item.explain + "。", "classical:" + item.word);
+    } else if (type === "classicalRev") {
+      item = pick(lex.classical);
+      const pool = lex.classical.filter((x) => x.meaning !== item.meaning);
+      result = make("無限・文言詞義", "下列哪個文言詞的意思是「" + item.meaning + "」？", item.word,
+        distractors(pool, item.word, (x) => x.word),
+        "「" + item.word + "」常見意思是" + item.meaning + "。" + item.explain + "。", "classicalRev:" + item.word);
+    } else if (type === "author") {
+      item = pick(lex.author);
+      result = make("無限・作者作品", "《" + item.work + "》的作者是誰？", item.author,
+        distractors(lex.author, item.author, (x) => x.author),
+        "《" + item.work + "》作者是" + item.author + "。" + item.explain + "。", "author:" + item.work);
+    } else {
+      item = pick(lex.author);
+      const pool = lex.author.filter((x) => x.author !== item.author);
+      result = make("無限・作者作品", "下列哪部作品是" + item.author + "所作？", item.work,
+        distractors(pool, item.work, (x) => x.work),
+        "《" + item.work + "》作者是" + item.author + "。" + item.explain + "。", "authorRev:" + item.work);
+    }
+    if (result.options.length === 4 && result.explain && !recent.has(result.key)) return result;
+    if (attempt === 79 && result.options.length === 4) return result;
+  }
+}
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, mergeWrongBook, loadWithRetry };
+  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, mergeWrongBook, loadWithRetry, generateInfiniteQuestion };
 }
 
 // ---------- 瀏覽器 UI ----------
@@ -1520,7 +1582,7 @@ async function openGz() {
   const btn = $("btn-gz-start");
   try { btn.textContent = "載入國文專區題庫中…"; await loadGzData(); }
   catch (e) { btn.textContent = "題庫載入失敗，點我重新載入"; return; }
-  btn.textContent = "開始練習";
+  btn.textContent = "開始練習（320 題題庫）";
   refreshGzProgress();
   const wbox = $("gz-writing");
   if (!wbox.children.length && window.GZWRITING) {
@@ -1540,12 +1602,28 @@ function startGzQuiz() {
   const pool = gzPool();
   const unseen = shuffle(pool.filter((q) => !seen[q.id]));
   const rest = shuffle(pool.filter((q) => seen[q.id]));
-  gzQuiz = { queue: unseen.concat(rest), index: 0, right: 0, graded: 0, locked: false };
+  gzQuiz = { queue: unseen.concat(rest), index: 0, right: 0, graded: 0, locked: false, infinite: false };
+  $("gz-quiz").classList.remove("hidden");
+  nextGzQuestion();
+}
+function loadGzInfiniteRecent() {
+  try { return JSON.parse(localStorage.getItem("xuece-king-gz-infinite-recent") || "[]"); } catch (e) { return []; }
+}
+async function startGzInfinite() {
+  if (!window.GZLEX) { await openGz(); }
+  if (!window.GZLEX) return;
+  gzQuiz = { queue: [], index: 0, right: 0, graded: 0, locked: false, infinite: true, recent: loadGzInfiniteRecent() };
   $("gz-quiz").classList.remove("hidden");
   nextGzQuestion();
 }
 function nextGzQuestion() {
   const gz = gzQuiz;
+  if (gz && gz.infinite && gz.index >= gz.queue.length) {
+    const q = generateInfiniteQuestion(window.GZLEX, gz.recent, Math.random);
+    gz.queue.push(q); gz.recent.push(q.key);
+    if (gz.recent.length > 300) gz.recent = gz.recent.slice(-300);
+    localStorage.setItem("xuece-king-gz-infinite-recent", JSON.stringify(gz.recent));
+  }
   if (!gz || gz.index >= gz.queue.length) {
     $("gz-question").textContent = "這一類練完了！" + scoreSummaryText(gz.right, gz.graded, { year: 115, subject: "國文" }) + "。換個分類繼續，或回主畫面。";
     $("gz-options").innerHTML = ""; $("gz-feedback").classList.add("hidden");
@@ -1553,7 +1631,8 @@ function nextGzQuestion() {
     refreshGzProgress(); return;
   }
   const q = gz.queue[gz.index]; gz.locked = false;
-  $("gz-count").textContent = "第 " + (gz.index + 1) + " / " + gz.queue.length + " 題";
+  $("gz-count").textContent = gz.infinite ? "無限模式・第 " + (gz.index + 1) + " 題（不限時間）"
+    : "第 " + (gz.index + 1) + " / " + gz.queue.length + " 題";
   $("gz-score").textContent = "答對 " + gz.right + " / " + gz.graded;
   $("gz-cat").textContent = "國文專區・" + q.cat;
   $("gz-question").textContent = q.q;
@@ -1589,7 +1668,7 @@ function gradeGzQuestion(picked) {
   fb.classList.remove("hidden");
   $("gz-score").textContent = "答對 " + gz.right + " / " + gz.graded;
   const next = $("gz-next");
-  next.textContent = gz.index + 1 >= gz.queue.length ? "看結果" : "下一題";
+  next.textContent = !gz.infinite && gz.index + 1 >= gz.queue.length ? "看結果" : "下一題";
   next.classList.remove("hidden");
   next.onclick = () => { gz.index++; nextGzQuestion(); };
   refreshGzProgress();
@@ -1659,6 +1738,7 @@ $("btn-start").addEventListener("click", startGame);
 $("btn-past").addEventListener("click", openPast);
 $("btn-gz").addEventListener("click", openGz);
 $("btn-gz-start").addEventListener("click", startGzQuiz);
+$("btn-gz-infinite").addEventListener("click", startGzInfinite);
 $("btn-gz-home").addEventListener("click", () => show("screen-start"));
 $("pq-quit").addEventListener("click", () => show("screen-past"));
 $("btn-past-home").addEventListener("click", () => show("screen-start"));

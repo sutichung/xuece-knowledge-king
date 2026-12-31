@@ -121,10 +121,17 @@ for (const c of gzCats)
 if (!Array.isArray(gzData.writing) || gzData.writing.length < 12)
   throw new Error("chinese-zone writing <12");
 const gzWriting = gzData.writing.map(a => ({ kind: a[0], prompt: a[1], guide: a[2] }));
-const gzHash = crypto.createHash("sha256").update(JSON.stringify(gzData)).digest("hex").slice(0, 8);
+const gzLex = JSON.parse(fs.readFileSync("src/gz-infinite.json", "utf8"));
+for (const [k, min] of [["reading", 100], ["idiom", 100], ["classical", 80], ["author", 60]]) {
+  if (!Array.isArray(gzLex[k]) || gzLex[k].length < min) throw new Error("gz-infinite " + k + " <" + min);
+  for (const e of gzLex[k]) if (!e.explain || Object.values(e).some(v => !v)) throw new Error("gz-infinite bad entry " + k + " " + JSON.stringify(e));
+}
+const gzHash = crypto.createHash("sha256").update(JSON.stringify(gzData) + JSON.stringify(gzLex)).digest("hex").slice(0, 8);
 fs.writeFileSync("gz-chinese.js",
-  "window.GZBANK=" + JSON.stringify(gzQuestions) + ";window.GZWRITING=" + JSON.stringify(gzWriting) + ";");
-console.log("gz-chinese.js", gzQuestions.length, "題 + 國寫", gzWriting.length, "題");
+  "window.GZBANK=" + JSON.stringify(gzQuestions) + ";window.GZWRITING=" + JSON.stringify(gzWriting) +
+  ";window.GZLEX=" + JSON.stringify({ reading: gzLex.reading, idiom: gzLex.idiom, classical: gzLex.classical, author: gzLex.author }) + ";");
+console.log("gz-chinese.js", gzQuestions.length, "題 + 國寫", gzWriting.length, "題 + 無限詞庫",
+  gzLex.reading.length + gzLex.idiom.length + gzLex.classical.length + gzLex.author.length, "組");
 
 // index.html：只內嵌 css + app（不含題庫）
 const html = fs.readFileSync("src/index.html", "utf8");
