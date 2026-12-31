@@ -409,6 +409,21 @@ function diffLabel(q) {
   return ({ basic: "基礎", core: "核心", hard: "進階" }[q.diff] || "核心") + (q.hf ? "・高頻" : "");
 }
 
+// 自動結算：正確率→百分制→估計級分(15級分粗估)→五標位置估計（非大考中心正式標準）
+function scoreEstimate(right, total) {
+  const pct = total > 0 ? Math.round((right / total) * 100) : 0;
+  const cuts = [[92,15],[88,14],[84,13],[79,12],[74,11],[68,10],[62,9],[55,8],[48,7],[41,6],[34,5],[27,4],[20,3],[12,2],[1,1]];
+  let grade = 0;
+  for (const [min, g] of cuts) if (pct >= min) { grade = g; break; }
+  const band = grade >= 13 ? "頂標" : grade >= 11 ? "前標" : grade >= 8 ? "均標" : grade >= 5 ? "後標" : "底標";
+  return { right, total, pct, score100: pct, grade, band };
+}
+function scoreSummaryText(right, total) {
+  const s = scoreEstimate(right, total);
+  return "自動結算：答對 " + s.right + " / " + s.total + " 題，正確率 " + s.pct +
+    "%，換算 " + s.score100 + " 分（百分制），估計級分 " + s.grade +
+    " 級分，五標位置估計：" + s.band + "（估計，非大考中心正式標準）";
+}
 function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -969,6 +984,7 @@ function endGame() {
   };
   $("result-stats").innerHTML = "";
   addRow($("result-stats"), "答對題數", game.correct + " / " + game.answered);
+  addRow($("result-stats"), "自動結算", scoreSummaryText(game.correct, game.answered).replace("自動結算：", ""));
   addRow($("result-stats"), "最高連勝", game.bestStreak + " 連勝");
   addRow($("result-stats"), "科目", selectedSubject);
   addRow($("result-stats"), "模式", { classic: "經典 10 題", timed: "限時挑戰", streak: "連勝模式", sprint: "考前衝刺 20 題" }[selectedMode]);
@@ -1320,8 +1336,8 @@ function pastSourceLabel(q) {
 function nextPastQuestion() {
   const pq = pastQuiz;
   if (!pq || pq.index >= pq.queue.length) {
-    $("pq-question").textContent = "這一卷練完了！答對 " + pq.right + " / " + pq.graded +
-      " 題（非選擇題不計分）。回歷屆逐題練習選下一卷，或重進這一卷會先出沒練過的。";
+    $("pq-question").textContent = "這一卷練完了！" + scoreSummaryText(pq.right, pq.graded) +
+      "（非選擇題不計分）。回歷屆逐題練習選下一卷，或重進這一卷會先出沒練過的。";
     $("pq-options").innerHTML = ""; $("pq-passage").classList.add("hidden");
     $("pq-figure").classList.add("hidden"); $("pq-fill").classList.add("hidden");
     $("pq-submit").classList.add("hidden"); $("pq-next").classList.add("hidden");
@@ -1502,7 +1518,7 @@ function startGzQuiz() {
 function nextGzQuestion() {
   const gz = gzQuiz;
   if (!gz || gz.index >= gz.queue.length) {
-    $("gz-question").textContent = "這一類練完了！答對 " + gz.right + " / " + gz.graded + " 題。換個分類繼續，或回主畫面。";
+    $("gz-question").textContent = "這一類練完了！" + scoreSummaryText(gz.right, gz.graded) + "。換個分類繼續，或回主畫面。";
     $("gz-options").innerHTML = ""; $("gz-feedback").classList.add("hidden");
     $("gz-next").classList.add("hidden"); $("gz-count").textContent = "完成";
     refreshGzProgress(); return;

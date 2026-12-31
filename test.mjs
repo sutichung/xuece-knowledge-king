@@ -322,6 +322,16 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(html.includes("claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-bank") &&
      html.includes("claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-words"),
     "gz teacher site links");
+  // 自動結算邊界：0% / 100% / 五標估計標示
+  const fnSrc = app.slice(app.indexOf("function scoreEstimate"), app.indexOf("function shuffle(arr)"));
+  const scoreEstimate = new Function(fnSrc + "; return scoreEstimate;")();
+  const s0 = scoreEstimate(0, 20), s100 = scoreEstimate(20, 20), sMid = scoreEstimate(10, 20);
+  ok(s0.pct === 0 && s0.grade === 0 && s0.band === "底標", "score 0% boundary");
+  ok(s100.pct === 100 && s100.score100 === 100 && s100.grade === 15 && s100.band === "頂標", "score 100% boundary");
+  ok(sMid.pct === 50 && sMid.grade >= 1 && sMid.grade <= 15, "score mid");
+  ok(app.includes("非大考中心正式標準") && app.includes("scoreSummaryText(game.correct") &&
+     app.includes("scoreSummaryText(gz.right") && app.includes("scoreSummaryText(pq.right"),
+    "auto score in solo/gz/past");
 }
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);
