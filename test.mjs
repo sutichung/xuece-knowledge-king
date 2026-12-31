@@ -375,5 +375,23 @@ console.log(`pass=${pass} fail=${fail}`);
      app.includes("pq.entry.year") && app.includes('year: 115, subject: "國文"'),
     "score by year standards wired");
 }
+// 全科完整講解覆蓋：題庫281+國文專區320+歷屆1944+無限500，explain 非空且長度達標
+{
+  ok(QUESTIONS.every(q => q.explain && q.explain.length >= 55), "bank 281 explain >=55");
+  const gzQ = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8")).questions;
+  ok(gzQ.length === 320 && gzQ.every(a => a[4] && a[4].length >= 55), "gz 320 explain >=55");
+  let pastN = 0, pastOk = 0;
+  for (const slug of ["chinese", "english", "math", "social", "science"])
+    for (const q of JSON.parse(fs.readFileSync(new URL(`./src/past/${slug}.json`, import.meta.url), "utf8"))) {
+      pastN++; if (q.explain && q.explain.length >= 55) pastOk++;
+    }
+  ok(pastN === 1944 && pastOk === 1944, "past explain 1944/1944, got " + pastOk + "/" + pastN);
+  const lex = JSON.parse(fs.readFileSync(new URL("./src/gz-infinite.json", import.meta.url), "utf8"));
+  ok(["reading", "idiom", "classical", "author"].every(k => lex[k].every(e => e.explain && e.explain.length >= 38)),
+    "infinite 500 explain >=38");
+  const appSrc = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  ok(appSrc.includes("講解：\" + q.explain") && appSrc.includes("explain: q.explain"),
+    "past feedback + wrongbook show explain");
+}
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

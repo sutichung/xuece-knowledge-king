@@ -868,7 +868,7 @@ function openWrongBook() {
       const ra = document.createElement("div"); ra.className = "ra";
       ra.textContent = "官方答案：" + e.answerText;
       const re = document.createElement("div"); re.className = "re";
-      re.textContent = "出處：大考中心 " + e.year + " 學測" + e.subject + "。回歷屆練習重做這一題。";
+      re.textContent = (e.explain ? "講解：" + e.explain + " " : "") + "出處：大考中心 " + e.year + " 學測" + e.subject + "。回歷屆練習重做這一題。";
       div.append(rq, ra, re);
     } else if (e.type === "paper") {
       div.innerHTML = "<div class=\"rq\"></div><div class=\"re\">歷屆答錯，回去對官方答案看解析，再重做一次。</div>";
@@ -1524,13 +1524,14 @@ function gradePastQuestion() {
   if (correct !== null) { pq.graded++; if (correct) pq.right++; }
   if (correct === false) {
     addWrong({ type: "past", id: q.id, year: q.year, subject: q.paperSubject, no: q.no,
-      q: q.stem.slice(0, 200), answerText: q.answerText, ts: Date.now() });
+      q: q.stem.slice(0, 200), answerText: q.answerText, explain: q.explain || "", ts: Date.now() });
   }
   fb.className = "feedback " + (correct === null ? "" : correct ? "good" : "bad");
   fb.textContent = (correct === null ? (q.type === "open" || q.type === "fill" ? "非選擇／填空題不計分，自己對照官方要點。" : "這題官方公告無答案，所有考生均給分，不計分。")
     : correct ? "答對了！" : "答錯了，已收進錯題本。") +
     " 官方答案：" + (q.answerText || "（見官方評分原則）") +
-    "。出處：大考中心 " + q.year + " 學測" + q.paperSubject + "第 " + q.no + " 題。";
+    (q.explain ? " 講解：" + q.explain : "") +
+    " 出處：大考中心 " + q.year + " 學測" + q.paperSubject + "第 " + q.no + " 題。";
   fb.classList.remove("hidden");
   $("pq-submit").classList.add("hidden");
   $("pq-score").textContent = "答對 " + pq.right + " / " + pq.graded;
