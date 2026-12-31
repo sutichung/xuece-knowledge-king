@@ -136,3 +136,8 @@ h2{font-size:17px;color:#e6dcff;margin-top:4px}
 .sheet-judge{flex:0 0 44px;padding:10px 0;border-radius:10px;border:2px solid #888;background:#fff;font-weight:900}
 .sheet-judge.right{background:#06d6a0;color:#fff}
 .sheet-judge.wrong{background:#ef476f;color:#fff}
+
+.pq-passage{white-space:pre-wrap;text-align:left;background:rgba(255,255,255,.92);color:#2b1055;border-radius:16px;padding:16px;line-height:1.7;font-size:16px;max-height:46vh;overflow:auto;margin:10px 0}
+.question{white-space:pre-wrap}
+.option.selected{border-color:#ffb703;background:#fef3c7}
+#pq-fill-input{width:100%;box-sizing:border-box;font-size:20px;padding:16px;border-radius:16px;margin:10px 0}

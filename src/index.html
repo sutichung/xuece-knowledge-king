@@ -221,9 +221,30 @@
   <!-- 歷屆挑戰 -->
   <section id="screen-past" class="screen hidden">
     <h1>歷屆挑戰</h1>
-    <p class="subtitle">選年份科目：「整卷挑戰」計時劃卡寫整份官方試題，「考點練習」用原創仿歷屆考點題練基本功。試題 PDF 較大，慢速網路要等一下。</p>
+    <p class="subtitle">108–115 歷屆真題直接在遊戲裡一題一題練，選項和官方答案都整合好了（出處：大考中心）。練過的不重複出。「整卷劃卡」是計時寫整份的輔助模式。</p>
     <div id="past-list"></div>
     <button id="btn-past-home" class="big-btn secondary">回主畫面</button>
+  </section>
+
+
+  <!-- 歷屆練習（真題逐題作答） -->
+  <section id="screen-pastquiz" class="screen hidden">
+    <div class="quiz-top">
+      <span id="pq-progress"></span>
+      <span id="pq-score"></span>
+    </div>
+    <div id="pq-source" class="subject-tag"></div>
+    <div id="pq-passage" class="pq-passage hidden"></div>
+    <div id="pq-question" class="question"></div>
+    <div id="pq-figure" class="feedback hidden"></div>
+    <div id="pq-options" class="options"></div>
+    <div id="pq-fill" class="hidden">
+      <input id="pq-fill-input" class="name-input" type="text" placeholder="填入答案" autocomplete="off">
+    </div>
+    <button id="pq-submit" class="big-btn duel-btn hidden">送出答案</button>
+    <div id="pq-feedback" class="feedback hidden"></div>
+    <button id="pq-next" class="big-btn hidden">下一題</button>
+    <button id="pq-quit" class="quit-btn">離開歷屆練習</button>
   </section>
 
   <!-- 整卷挑戰 -->

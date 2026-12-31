@@ -223,6 +223,37 @@ function fakeClock() {
 }
 console.log(`pass=${pass} fail=${fail}`);
 
+
+// 歷屆真題資料：108-115 五科逐題整合（選項+官方答案在系統內）
+{
+  const expected = { chinese: 308, english: 441, math: 160, social: 542, science: 493 };
+  let total = 0;
+  for (const [slug, n] of Object.entries(expected)) {
+    const items = JSON.parse(fs.readFileSync(new URL(`./src/past/${slug}.json`, import.meta.url), "utf8"));
+    total += items.length;
+    ok(items.length === n, `past ${slug} ${n}, got ${items.length}`);
+    ok(new Set(items.map(q => q.id)).size === items.length, `past ${slug} unique ids`);
+    ok(items.every(q => q.stem && q.stem.trim() && q.year >= 108 && q.year <= 115 && q.page >= 1),
+      `past ${slug} stems/years/pages`);
+    const bad = items.filter(q => (q.type === "single" || q.type === "multi") &&
+      (!q.options || q.options.length < 2 || (q.answer || []).some(a => a >= q.options.length)));
+    ok(bad.length === 0, `past ${slug} choice options valid`);
+    const noAns = items.filter(q => (q.type === "single" || q.type === "multi") && !(q.answer || []).length);
+    ok(noAns.every(q => q.answerText === "無答案"), `past ${slug} no-answer only official 無答案 (${noAns.length})`);
+    for (let y = 108; y <= 115; y++) {
+      const f = new URL(`./past-${slug}-${y}.js`, import.meta.url);
+      ok(fs.existsSync(f), `past-${slug}-${y}.js exists (run node build.mjs first)`);
+    }
+  }
+  ok(total === 1944, "past total 1944, got " + total);
+  // 資料檔載入+passage 還原
+  globalThis.window = globalThis;
+  eval(fs.readFileSync(new URL("./past-english-115.js", import.meta.url), "utf8"));
+  const en = globalThis.PASTQ["english-115"];
+  ok(en.length === 53 && en.every(q => typeof q.passage === "string"), "past-english-115 loads, passages expanded");
+  ok(en.some(q => q.passage.length > 200), "english reading passage present");
+}
+
 // 載入重試：慢速網路逾時/失敗自動重試，成功為止；全失敗才丟錯
 {
   let calls = 0;
@@ -242,6 +273,21 @@ console.log(`pass=${pass} fail=${fail}`);
   await M.loadWithRetry(() => (++calls3 < 3 ? Promise.reject(new Error("x")) : Promise.resolve(1)),
     { retries: 3, delays: [1000, 3000, 8000], sleep: (ms) => { waits.push(ms); return Promise.resolve(); } });
   ok(JSON.stringify(waits) === "[1000,3000]", "loadWithRetry backoff delays");
+}
+// 題庫載入回歸（2026-12-31 線上「題庫載入失敗」）：
+// app.js 的 QBANK 在 if 區塊內是 block-scoped const，q-*.js 只能寫 window.QBANK，
+// 兩邊必須是同一個物件，否則 loadSubject 永遠判定 empty。
+{
+  const appSrc = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  ok(appSrc.includes("const QBANK = (window.QBANK = window.QBANK || {})"),
+    "app QBANK bound to window.QBANK");
+  const win = {};
+  const qjs = fs.readFileSync(new URL("./q-math.js", import.meta.url), "utf8");
+  ok(qjs.includes('window.QBANK["數學"]=') || qjs.includes("window.QBANK[\"數學\"] ="),
+    "q-math assigns window.QBANK explicitly");
+  new Function("window", qjs)(win);
+  ok(Array.isArray(win.QBANK["數學"]) && win.QBANK["數學"].length > 0,
+    "q-math populates window.QBANK in isolated scope");
 }
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

@@ -65,7 +65,7 @@ for (const s of SUBJECTS) {
   const diffs = ["basic", "core", "hard"];
   const compact = qs.map(q => [scopes.indexOf(q.scope), units.indexOf(q.unit),
     diffs.indexOf(q.diff), q.hf ? 1 : 0, q.q, q.options, q.answer, q.explain]);
-  const js = `window.QBANK=window.QBANK||{};QBANK[${JSON.stringify(s)}]=` + JSON.stringify(compact) +
+  const js = `window.QBANK=window.QBANK||{};window.QBANK[${JSON.stringify(s)}]=` + JSON.stringify(compact) +
     `.map((a,i)=>({id:"${s}-"+i,subject:${JSON.stringify(s)},scope:${JSON.stringify(scopes)}[a[0]],unit:${JSON.stringify(units)}[a[1]],diff:${JSON.stringify(diffs)}[a[2]],hf:!!a[3],q:a[4],options:a[5],answer:a[6],explain:a[7]}));`;
   fs.writeFileSync(`q-${SLUGS[s]}.js`, js);
   console.log(`q-${SLUGS[s]}.js`, qs.length, "題", js.length, "bytes");
@@ -76,11 +76,36 @@ const past = JSON.parse(fs.readFileSync("src/pastpapers.json", "utf8"));
 fs.writeFileSync("pastpapers.js", "window.PASTPAPERS=" + JSON.stringify(past) + ";");
 console.log("pastpapers.js", past.length, "entries");
 
+
+// 歷屆真題資料：src/past/{slug}.json → past-{slug}-{year}.js 分年懶載入
+const PAST_SLUGS = ["chinese", "english", "math", "social", "science"];
+let pastTotal = 0; const pastCounts = {};
+for (const slug of PAST_SLUGS) {
+  const file = `src/past/${slug}.json`;
+  if (!fs.existsSync(file)) { console.log("past missing", file); continue; }
+  const items = JSON.parse(fs.readFileSync(file, "utf8"));
+  const byYear = {};
+  for (const q of items) (byYear[q.year] = byYear[q.year] || []).push(q);
+  for (const [year, qs] of Object.entries(byYear)) {
+    qs.sort((a, b) => a.no - b.no);
+    // 題組 passage 去重：同組文章只存一份，載入時還原（慢速網路）
+    const passages = [...new Set(qs.map(q => q.passage || ""))];
+    const compact = qs.map(q => ({ ...q, passage: passages.indexOf(q.passage || "") }));
+    const js = "window.PASTQ=window.PASTQ||{};window.PASTQ[" + JSON.stringify(slug + "-" + year) + "]=" +
+      JSON.stringify(compact) + ".map(q=>({...q,passage:" + JSON.stringify(passages) + "[q.passage]}));";
+    fs.writeFileSync(`past-${slug}-${year}.js`, js);
+    pastCounts[slug + "-" + year] = qs.length;
+    pastTotal += qs.length;
+    console.log(`past-${slug}-${year}.js`, qs.length, "題", js.length, "chars");
+  }
+}
+console.log("past total", pastTotal);
+
 // index.html：只內嵌 css + app（不含題庫）
 const html = fs.readFileSync("src/index.html", "utf8");
 const css = minCSS(fs.readFileSync("src/style.css", "utf8"));
 const totals = Object.fromEntries(SUBJECTS.map(s => [s, all.filter(q => q.subject === s).length]));
-const js = `window.BANK_VERSION="${bankHash}";window.BANK_TOTALS=${JSON.stringify(totals)};` + minJS(fs.readFileSync("src/app.js", "utf8"));
+const js = `window.BANK_VERSION="${bankHash}-p${pastTotal}";window.PAST_COUNTS=${JSON.stringify(pastCounts)};window.BANK_TOTALS=${JSON.stringify(totals)};` + minJS(fs.readFileSync("src/app.js", "utf8"));
 const out = minHTML(html)
   .replace('<link rel="stylesheet" href="style.css">', "<style>" + css + "</style>")
   .replace('<script src="app.js"></script>', "<script>" + js + "</script>");
