@@ -419,5 +419,25 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(appA.includes("xuece-king-agent-review") && appA.includes("復盤簡報"), "agent review storage wired");
   ok(!/特工學習法.{0,8}(科學|證實|證據)/.test(htmlA + appA), "agent copy makes no science claim");
 }
+// 答題專注模式：進入測驗隱藏上方區塊、結束/返回恢復；題數動態不寫死
+{
+  const htmlF = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  const appF = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  ok(htmlF.includes('id="gz-header"') && htmlF.includes('id="gz-writing-wrap"') && htmlF.includes('id="agent-header"'),
+    "focus headers wrapped");
+  const gzHead = htmlF.slice(htmlF.indexOf('id="gz-header"'), htmlF.indexOf('id="gz-quiz"'));
+  ok(gzHead.includes("老師自學站") && gzHead.includes("gz-chips") && gzHead.includes("gz-progress") &&
+     gzHead.includes("btn-gz-start") && gzHead.includes("btn-gz-infinite"),
+    "gz header contains links/chips/progress/buttons");
+  ok(appF.includes('setQuizFocus(["gz-header", "gz-writing-wrap"], true)') &&
+     appF.includes('setQuizFocus(["gz-header", "gz-writing-wrap"], false)'),
+    "gz focus hide+restore wired");
+  ok(appF.includes('setQuizFocus(["agent-header"], true)') &&
+     appF.includes('setQuizFocus(["agent-header"], false)'),
+    "agent focus hide+restore wired");
+  ok(appF.includes("pool.length") && appF.includes("window.GZBANK.length"),
+    "gz counts dynamic from data");
+  ok(!/開始練習（\d+ 題題庫）/.test(htmlF), "gz start button count not hardcoded");
+}
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

@@ -1580,6 +1580,10 @@ function gradePastQuestion() {
   next.onclick = () => { pq.index++; nextPastQuestion(); };
 }
 
+// 答題專注模式：進入測驗隱藏上方說明/連結/分類區，只留題目；結束或返回恢復
+function setQuizFocus(headerIds, on) {
+  headerIds.forEach((id) => { const el = $(id); if (el) el.classList.toggle("hidden", !!on); });
+}
 // ---------- 國文專區（原創題，懶載入 gz-chinese.js） ----------
 const GZ_CATS = ["全部", "形音義", "成語", "文言詞義", "古文15", "國學常識", "諸子百家", "修辭文法", "文學流派", "現代文學", "韻文詩詞", "應用文", "閱讀推論"];
 let gzCat = "全部", gzLoaded = false, gzQuiz = null;
@@ -1606,6 +1610,8 @@ function refreshGzProgress() {
 }
 async function openGz() {
   show("screen-gz");
+  setQuizFocus(["gz-header", "gz-writing-wrap"], false);
+  $("gz-quiz").classList.add("hidden");
   const chips = $("gz-chips");
   if (!chips.children.length) {
     GZ_CATS.forEach((c) => {
@@ -1643,6 +1649,7 @@ function startGzQuiz() {
   const unseen = shuffle(pool.filter((q) => !seen[q.id]));
   const rest = shuffle(pool.filter((q) => seen[q.id]));
   gzQuiz = { queue: unseen.concat(rest), index: 0, right: 0, graded: 0, locked: false, infinite: false };
+  setQuizFocus(["gz-header", "gz-writing-wrap"], true);
   $("gz-quiz").classList.remove("hidden");
   nextGzQuestion();
 }
@@ -1653,6 +1660,7 @@ async function startGzInfinite() {
   if (!window.GZLEX) { await openGz(); }
   if (!window.GZLEX) return;
   gzQuiz = { queue: [], index: 0, right: 0, graded: 0, locked: false, infinite: true, recent: loadGzInfiniteRecent() };
+  setQuizFocus(["gz-header", "gz-writing-wrap"], true);
   $("gz-quiz").classList.remove("hidden");
   nextGzQuestion();
 }
@@ -1668,6 +1676,7 @@ function nextGzQuestion() {
     $("gz-question").textContent = "這一類練完了！" + scoreSummaryText(gz.right, gz.graded, { year: 115, subject: "國文" }) + "。換個分類繼續，或回主畫面。";
     $("gz-options").innerHTML = ""; $("gz-feedback").classList.add("hidden");
     $("gz-next").classList.add("hidden"); $("gz-count").textContent = "完成";
+    setQuizFocus(["gz-header", "gz-writing-wrap"], false);
     refreshGzProgress(); return;
   }
   const q = gz.queue[gz.index]; gz.locked = false;
@@ -1734,6 +1743,8 @@ function weakestUnitFor(subject) {
 }
 async function openAgent() {
   show("screen-agent"); refreshAgentDue();
+  setQuizFocus(["agent-header"], false);
+  $("agent-quiz").classList.add("hidden"); $("agent-result").classList.add("hidden");
   const chips = $("agent-chips");
   if (!chips.children.length) SUBJECTS.forEach((s) => {
     const b = document.createElement("button");
@@ -1769,6 +1780,7 @@ async function startAgentMission(reviewOnly) {
     updateAgentBrief();
   }
   agentMission = { queue, index: 0, records: [], picked: null, locked: false, reviewOnly: !!reviewOnly };
+  setQuizFocus(["agent-header"], true);
   $("agent-quiz").classList.remove("hidden"); $("agent-result").classList.add("hidden");
   nextAgentQuestion();
 }
@@ -1834,6 +1846,7 @@ function finishAgentMission() {
   saveAgentReviews(merged);
   const s = agentMissionSummary(m.records);
   $("agent-quiz").classList.add("hidden");
+  setQuizFocus(["agent-header"], false);
   const box = $("agent-result"); box.classList.remove("hidden");
   box.textContent = "復盤簡報：答對 " + s.right + " / " + s.total + "，正確率 " + s.pct + "%。猜對（假會）" +
     s.guessedRight + " 題。最弱單元：" + (s.weakestUnit || "無") + "。錯因分類：" +
@@ -1908,7 +1921,7 @@ $("btn-gz").addEventListener("click", openGz);
 $("btn-agent").addEventListener("click", openAgent);
 $("btn-agent-start").addEventListener("click", () => startAgentMission(false));
 $("btn-agent-review").addEventListener("click", () => startAgentMission(true));
-$("btn-agent-home").addEventListener("click", () => show("screen-start"));
+$("btn-agent-home").addEventListener("click", () => { setQuizFocus(["agent-header"], false); $("agent-quiz").classList.add("hidden"); show("screen-start"); });
 $("agent-conf-sure").addEventListener("click", () => gradeAgentQuestion("sure"));
 $("agent-conf-guess").addEventListener("click", () => gradeAgentQuestion("guess"));
 document.querySelectorAll("[data-errorkind]").forEach((b) => b.addEventListener("click", () => {
@@ -1918,7 +1931,7 @@ document.querySelectorAll("[data-errorkind]").forEach((b) => b.addEventListener(
 refreshAgentDue();
 $("btn-gz-start").addEventListener("click", startGzQuiz);
 $("btn-gz-infinite").addEventListener("click", startGzInfinite);
-$("btn-gz-home").addEventListener("click", () => show("screen-start"));
+$("btn-gz-home").addEventListener("click", () => { setQuizFocus(["gz-header", "gz-writing-wrap"], false); $("gz-quiz").classList.add("hidden"); show("screen-start"); });
 $("pq-quit").addEventListener("click", () => show("screen-past"));
 $("btn-past-home").addEventListener("click", () => show("screen-start"));
 $("btn-wrong").addEventListener("click", openWrongBook);
