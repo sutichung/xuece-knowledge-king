@@ -65,6 +65,7 @@
         </button>
       </div>
       <button id="btn-start" class="big-btn secondary">開始單人練習</button>
+      <button id="btn-past" class="big-btn secondary">歷屆逐題練習（108–115 五科）</button>
     </div>
     <div class="solo-box">
       <h2>特工任務</h2>
@@ -73,19 +74,9 @@
       <button id="btn-agent" class="big-btn secondary">接受特工任務</button>
     </div>
     <div class="solo-box">
-      <h2>國文整合專區</h2>
-      <p class="rules">一次練完三種來源混出：一輪 20 題＝歷屆國文逐題 8 題＋國文專區原創 8 題＋無限生成 4 題，套特工任務流程（任務簡報、標信心、看講解歸類錯因、復盤、間隔複習），不限時間、練過不重複、答錯進錯題本，結算依 115 年五標。</p>
-      <button id="btn-gzall" class="big-btn secondary">進入國文整合專區</button>
-    </div>
-    <div class="solo-box">
       <h2>國文專區</h2>
-      <p class="rules">依課堂篇目與學測分類整理的國文特訓 380 題題庫＋無限模式（詞庫程序生成，題目無限、不重複）：形音義、成語、文言詞義、古文15、國學常識、諸子百家、修辭文法、文學流派、現代文學、韻文詩詞、應用文、閱讀推論，不限時間、逐題作答馬上判對錯、每題都有解析；另有國寫知性／情意題目與寫作指引。練過的不重複出，答錯自動進錯題本。</p>
+      <p class="rules">國文全部整合在這一個入口：整合混出一輪 20 題（歷屆國文 8＋原創 8＋無限生成 4，套特工流程）、原創特訓 380 題分類練習、無限模式、歷屆國文逐題（108–115 選年份）、國寫練習，老師自學站連結也在裡面。不限時間、練過不重複、答錯進錯題本。</p>
       <button id="btn-gz" class="big-btn secondary">進入國文專區</button>
-    </div>
-    <div class="solo-box">
-      <h2>歷屆逐題練習（108–115）</h2>
-      <p class="rules">108–115 學測歷屆真題逐題整合進遊戲：題目和選項都在系統裡，點選項馬上判對錯，答錯自動進錯題本；111 年起新制跟你考的一樣，108–110 舊制練基本功。練過的不重複出。</p>
-      <button id="btn-past" class="big-btn secondary">開始歷屆逐題練習</button>
     </div>
     <div class="solo-box">
       <h2>有效率練法（已整合進遊戲）</h2>
@@ -209,6 +200,10 @@
     <div id="gz-header">
     <h1>國文專區</h1>
     <p class="subtitle">老師的和我們的結合：原創題在本區練（不限時間、逐題判對錯、練過不重複、答錯進錯題本），老師題庫點下方連結去原站練，兩邊一起練。</p>
+    <h2>整合混出（推薦）</h2>
+    <p class="rules">一輪 20 題＝歷屆國文逐題 8 題＋原創 8 題＋無限生成 4 題，套特工任務流程（任務簡報、標信心、看講解歸類錯因、復盤、間隔複習），結算依 115 年五標。</p>
+    <button id="btn-gzall" class="big-btn duel-btn">開始整合混出（20 題）</button>
+    <button id="btn-gz-past" class="big-btn secondary">歷屆國文逐題（108–115 選年份）</button>
     <a class="big-btn secondary past-open" href="https://claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-bank" target="_blank" rel="noopener">老師自學站・題庫練習 460 題（新分頁）</a>
     <a class="big-btn secondary past-open" href="https://claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-words" target="_blank" rel="noopener">老師自學站・成語形音義每日一題 443 題（新分頁）</a>
     <h2>我們的原創特訓</h2>
@@ -240,7 +235,7 @@
 
   <!-- 歷屆逐題練習 -->
   <section id="screen-past" class="screen hidden">
-    <h1>歷屆逐題練習</h1>
+    <h1 id="past-title">歷屆逐題練習</h1>
     <p class="subtitle">108–115 歷屆真題直接在遊戲裡一題一題練，選項和官方答案都整合好了（出處：大考中心）。練過的不重複出。</p>
     <div id="past-list"></div>
     <button id="btn-past-home" class="big-btn secondary">回主畫面</button>
@@ -316,10 +311,10 @@
     <button id="btn-agent-home" class="big-btn secondary">回主畫面</button>
   </section>
 
-  <!-- 國文整合專區：歷屆國文＋專區原創＋無限生成，套特工任務流程 -->
+  <!-- 國文專區・整合混出：歷屆國文＋專區原創＋無限生成，套特工任務流程 -->
   <section id="screen-gzall" class="screen hidden">
     <div id="gzall-header">
-    <h1>國文整合專區</h1>
+    <h1>國文專區・整合混出</h1>
     <p class="subtitle">老師的和我們的結合：原創題在本區練，老師題庫點下方連結去原站練，兩邊一起練。</p>
     <a class="big-btn secondary past-open" href="https://claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-bank" target="_blank" rel="noopener">老師自學站・題庫練習 460 題（新分頁）</a>
     <a class="big-btn secondary past-open" href="https://claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-words" target="_blank" rel="noopener">老師自學站・成語形音義每日一題 443 題（新分頁）</a>
@@ -360,7 +355,7 @@
       <button id="gzall-next" class="big-btn hidden">下一題</button>
     </div>
     <div id="gzall-result" class="feedback good hidden"></div>
-    <button id="btn-gzall-home" class="big-btn secondary">回主畫面</button>
+    <button id="btn-gzall-home" class="big-btn secondary">回國文專區</button>
   </section>
 
 </main>

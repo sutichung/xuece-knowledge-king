@@ -1291,16 +1291,21 @@ function loadPastpapers() {
     loadScriptOnce(attempt === 0 ? base : base + "&r=" + attempt + "-" + Date.now(), 60000),
     { retries: 3 }).then(() => { pastLoaded = true; });
 }
-async function openPast() {
+let pastFilter = null; // "chinese"=只列歷屆國文（從國文專區進來）；null=五科全列
+let pastReturn = "screen-start";
+async function openPast(filter) {
+  pastFilter = filter === "chinese" ? "chinese" : null;
+  pastReturn = pastFilter ? "screen-gz" : "screen-start";
   show("screen-past");
+  $("past-title").textContent = pastFilter ? "歷屆國文逐題（108–115）" : "歷屆逐題練習";
+  $("btn-past-home").textContent = pastFilter ? "回國文專區" : "回主畫面";
   const box = $("past-list");
-  if (pastLoaded && box.children.length) return;
   box.innerHTML = "<p class=\"rules\">載入歷屆清單中…</p>";
   try { await loadPastpapers(); } catch (e) {
     box.innerHTML = "<p class=\"rules\">歷屆清單載入失敗（已自動重試 3 次）。</p>";
     const rb = document.createElement("button");
     rb.className = "big-btn secondary"; rb.textContent = "重新載入";
-    rb.addEventListener("click", () => { pastLoaded = false; box.innerHTML = ""; openPast(); });
+    rb.addEventListener("click", () => { pastLoaded = false; box.innerHTML = ""; openPast(pastFilter); });
     box.appendChild(rb); return;
   }
   box.innerHTML = "";
@@ -1309,7 +1314,7 @@ async function openPast() {
     const h = document.createElement("h2");
     h.textContent = year + " 學年度學測" + (year >= 111 ? "（新制，跟你考的一樣）" : "（舊制，題型範圍不同，練基本功）");
     box.appendChild(h);
-    PASTPAPERS.filter((x) => x.year === year && PAST_SLUGS[x.subject]).forEach((x) => {
+    PASTPAPERS.filter((x) => x.year === year && PAST_SLUGS[x.subject] && (!pastFilter || PAST_SLUGS[x.subject] === pastFilter)).forEach((x) => {
       const row = document.createElement("div"); row.className = "past-row";
       const name = document.createElement("span"); name.textContent = x.subject; row.appendChild(name);
       const practice = document.createElement("button");
@@ -2115,7 +2120,8 @@ if (roomParam) {
   $("btn-join-room").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 $("btn-start").addEventListener("click", startGame);
-$("btn-past").addEventListener("click", openPast);
+$("btn-past").addEventListener("click", () => openPast());
+$("btn-gz-past").addEventListener("click", () => openPast("chinese"));
 $("btn-gz").addEventListener("click", openGz);
 $("btn-agent").addEventListener("click", openAgent);
 $("btn-agent-start").addEventListener("click", () => startAgentMission(false));
@@ -2130,7 +2136,7 @@ document.querySelectorAll("[data-errorkind]").forEach((b) => b.addEventListener(
 refreshAgentDue();
 $("btn-gzall").addEventListener("click", openGzAll);
 $("btn-gzall-start").addEventListener("click", startGzAll);
-$("btn-gzall-home").addEventListener("click", () => { setQuizFocus(["gzall-header"], false); $("gzall-quiz").classList.add("hidden"); show("screen-start"); });
+$("btn-gzall-home").addEventListener("click", () => { setQuizFocus(["gzall-header"], false); $("gzall-quiz").classList.add("hidden"); openGz(); });
 $("gzall-conf-sure").addEventListener("click", () => gradeGzAllQuestion("sure"));
 $("gzall-conf-guess").addEventListener("click", () => gradeGzAllQuestion("guess"));
 $("gzall-self-yes").addEventListener("click", () => $("gzall-selfeval").classList.add("hidden"));
@@ -2166,7 +2172,7 @@ $("btn-gz-start").addEventListener("click", startGzQuiz);
 $("btn-gz-infinite").addEventListener("click", startGzInfinite);
 $("btn-gz-home").addEventListener("click", () => { setQuizFocus(["gz-header", "gz-writing-wrap"], false); $("gz-quiz").classList.add("hidden"); show("screen-start"); });
 $("pq-quit").addEventListener("click", () => show("screen-past"));
-$("btn-past-home").addEventListener("click", () => show("screen-start"));
+$("btn-past-home").addEventListener("click", () => { if (pastReturn === "screen-gz") openGz(); else show("screen-start"); });
 $("btn-wrong").addEventListener("click", openWrongBook);
 $("btn-wrong-home").addEventListener("click", () => show("screen-start"));
 $("btn-wrong-clear").addEventListener("click", () => { saveWrongBook([]); openWrongBook(); });

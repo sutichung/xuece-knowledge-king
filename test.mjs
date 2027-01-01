@@ -326,7 +326,7 @@ console.log(`pass=${pass} fail=${fail}`);
     ok(!src.includes("整份試題") && !src.includes("整卷劃卡") && !src.includes("screen-paper"),
       name + " no whole-paper mode");
   }
-  ok(html.includes("歷屆逐題練習（108–115）") && html.includes("國文專區"), "home blocks renamed + gz");
+  ok(html.includes("國文專區") && !html.includes("國文整合專區"), "single gz entry, no gzall block");
   ok(fs.existsSync(new URL("./pastpapers.js", import.meta.url)), "pastpapers.js data retained");
   const gz = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8"));
   ok(gz.questions.length >= 380, "gz questions >=380, got " + gz.questions.length);
@@ -483,9 +483,18 @@ console.log(`pass=${pass} fail=${fail}`);
   const htmlG = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
   const appG = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
   const homeG = htmlG.slice(htmlG.indexOf('id="screen-start"'), htmlG.indexOf('id="screen-duel"'));
-  ok(homeG.includes("國文整合專區") && homeG.includes("btn-gzall") &&
-     homeG.includes("特工任務") && homeG.includes("國文專區") && homeG.includes("歷屆逐題練習"),
-    "gzall entry added, old entries kept");
+  // 國文只留一個入口：主畫面無整合/歷屆獨立模塊，整合與歷屆國文在國文專區內
+  ok(!homeG.includes("國文整合專區") && !homeG.includes("btn-gzall") &&
+     (homeG.match(/進入國文專區/g) || []).length === 1 &&
+     homeG.includes("特工任務") && homeG.includes("btn-past"),
+    "home single gz entry, no gzall/past blocks, past small entry in solo");
+  const gzHead = htmlG.slice(htmlG.indexOf('id="gz-header"'), htmlG.indexOf('id="gz-quiz"'));
+  ok(gzHead.includes("btn-gzall") && gzHead.includes("整合混出") && gzHead.includes("btn-gz-past") &&
+     gzHead.includes("歷屆國文逐題") && gzHead.includes("btn-gz-start") && gzHead.includes("btn-gz-infinite"),
+    "gz zone contains integrated + past-chinese + original + infinite modes");
+  ok(appG.includes('openPast("chinese")') && appG.includes("pastFilter") &&
+     appG.includes('$("btn-past").addEventListener("click", () => openPast())'),
+    "past chinese filter + all-subject past entry wired");
   ok(htmlG.includes('id="screen-gzall"') && htmlG.includes('id="gzall-header"') &&
      htmlG.includes("gzall-confidence") && htmlG.includes("gzall-errorkind") && htmlG.includes("gzall-selfeval"),
     "gzall screen + confidence/errorkind/selfeval UI");
