@@ -18,33 +18,6 @@
     <h1 class="logo">學測知識王</h1>
     <p class="subtitle">大考中心 116 學測範圍・部定必修</p>
 
-    <div class="vs-card">
-      <div class="vs-player">
-        <div class="avatar" id="home-avatar-player"></div>
-        <div class="vs-name">玩家1</div>
-        <div class="crown-slots" id="home-crowns-player"></div>
-      </div>
-      <div class="vs-badge">VS</div>
-      <div class="vs-player">
-        <div class="avatar" id="home-avatar-player2"></div>
-        <div class="vs-name">玩家2</div>
-        <div class="crown-slots" id="home-crowns-ai"></div>
-      </div>
-    </div>
-    <p class="rules">轉盤決定科目，答對繼續轉，連對 3 題或轉到王冠就能挑戰皇冠。先集滿 6 科皇冠的人獲勝！</p>
-    <button id="btn-duel-local-top" class="big-btn duel-btn">同手機雙人對戰開始</button>
-
-    <div class="solo-box">
-      <h2>同手機雙人對戰</h2>
-      <p class="rules">兩個人輪流拿同一支手機，換人時會先跳交接畫面，題目不會被偷看。</p>
-      <div class="name-row">
-        <input id="local-name-0" class="name-input" maxlength="8" placeholder="玩家1" autocomplete="off">
-        <span class="vs-badge small">VS</span>
-        <input id="local-name-1" class="name-input" maxlength="8" placeholder="玩家2" autocomplete="off">
-      </div>
-      <button id="btn-local-duel" class="big-btn secondary">同手機雙人開始</button>
-    </div>
-
     <div class="solo-box">
       <h2>線上連線對戰</h2>
       <p class="rules">開房間把連結或房號給朋友，朋友用自己手機加入就能對戰，不用註冊帳號。</p>
@@ -142,7 +115,6 @@
       </div>
     </div>
     <div id="duel-banner" class="duel-banner"></div>
-    <button id="btn-duel-retry" class="big-btn secondary hidden">重新載入題庫</button>
 
     <div id="duel-wheel-wrap">
       <div class="wheel-stage">
@@ -167,13 +139,6 @@
     </div>
 
     <button id="btn-quit-duel" class="quit-btn">離開對戰</button>
-    <div id="handoff" class="handoff hidden">
-      <div class="handoff-card">
-        <p class="handoff-small">手機交給下一位</p>
-        <h2 id="handoff-title">換玩家2</h2>
-        <button id="btn-handoff" class="big-btn duel-btn">我是玩家2，開始</button>
-      </div>
-    </div>
   </section>
 
   <!-- 對戰結果 -->

@@ -47,18 +47,18 @@ for (const slug of Object.values(SLUGS)) {
     (!x.answer || x.answer.startsWith("https://www.ceec.edu.tw/"))), "pastpapers official URLs only");
 }
 
-// 同手機雙人：兩位真人共用狀態機，答錯換人（交接畫面由 UI 依 turnPassed 觸發）
+// 對戰狀態機（線上連線共用）：答錯換人
 {
   const st = M.createDuelState();
   st.players[0].name = "小明"; st.players[1].name = "小華";
-  let guard = 0, handoffs = 0;
+  let guard = 0, turnPasses = 0;
   while (!st.finished && guard++ < 500) {
     if (st.phase === "spin") M.duelSpin(st, Math.random);
     else if (st.phase === "chooseCrown") M.duelChooseCrown(st, M.missingCrowns(st, st.turn)[0]);
-    else { const ev = M.duelAnswer(st, Math.random() < 0.7); if (ev.turnPassed) handoffs++; }
+    else { const ev = M.duelAnswer(st, Math.random() < 0.7); if (ev.turnPassed) turnPasses++; }
   }
-  ok(st.finished && st.winner >= -1, "local duel finishes");
-  ok(handoffs > 0, "local duel turn passes (handoff points)");
+  ok(st.finished && st.winner >= -1, "duel state machine finishes");
+  ok(turnPasses > 0, "duel turn passes on wrong answer");
   // 連對3觸發王冠、集滿6冠獲勝
   const s2 = M.createDuelState();
   for (let c = 0; c < 6; c++) {
@@ -438,6 +438,25 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(appF.includes("pool.length") && appF.includes("window.GZBANK.length"),
     "gz counts dynamic from data");
   ok(!/開始練習（\d+ 題題庫）/.test(htmlF), "gz start button count not hardcoded");
+}
+
+// 同手機雙人已刪除：入口/VS展示/交接畫面不存在，線上與單人流程保留
+{
+  const htmlD = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  const appD = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  const homeD = htmlD.slice(htmlD.indexOf('id="screen-start"'), htmlD.indexOf('id="screen-duel"'));
+  ok(!homeD.includes("同手機") && !homeD.includes("btn-local-duel") && !homeD.includes("local-name") &&
+     !homeD.includes("home-avatar") && !homeD.includes("轉盤決定科目"),
+    "local duel entry + VS card removed from home");
+  ok(!htmlD.includes('id="handoff"') && !appD.includes("showHandoff") && !appD.includes("startDuel") &&
+     !appD.includes("xuece-king-local-names"),
+    "handoff screen + local duel code removed");
+  ok(homeD.includes("線上連線對戰") && homeD.includes("btn-create-room") && homeD.includes("btn-join-room") &&
+     homeD.includes("單人練習") && homeD.includes("特工任務") && homeD.includes("國文專區") &&
+     homeD.includes("歷屆逐題練習") && homeD.includes("錯題本"),
+    "online/solo/agent/gz/past/wrong entries kept");
+  ok(appD.includes("createOnlineHost") && appD.includes("createGuestSession") && appD.includes("beginOnlineDuel"),
+    "online duel logic kept");
 }
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

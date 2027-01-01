@@ -115,9 +115,6 @@ h2{font-size:17px;color:#e6dcff;margin-top:4px}
 .room-code-label{text-align:center;color:#e6dcff;font-weight:700}
 .room-code{text-align:center;font-size:44px;font-weight:900;letter-spacing:8px;color:#ffd54d}
 .online-status{text-align:center;color:#ffd54d;font-weight:700;line-height:1.6;min-height:24px}
-.handoff{position:fixed;inset:0;background:rgba(20,5,45,.96);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px}
-.handoff-card{display:flex;flex-direction:column;gap:18px;text-align:center;width:100%;max-width:420px}
-.handoff-small{color:#cbb8f5;font-size:17px;font-weight:700}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 

@@ -1,5 +1,5 @@
 "use strict";
-/* 學測知識王：對戰（同手機雙人／線上連線）＋歷屆挑戰＋單人練習。
+/* 學測知識王：線上連線對戰＋歷屆挑戰＋單人練習。
    玩法致敬經典問答對戰遊戲，所有圖案皆為原創 CSS/SVG 繪製。
    上半部是純邏輯（可在 node 測試），下半部是瀏覽器 UI。 */
 
@@ -413,7 +413,7 @@ const CAT_COLORS = { "國文": "#ef476f", "英文": "#118ab2", "數學": "#f4a26
 let selectedSubject = "全部";
 let selectedMode = "classic";
 let game = null;   // 單人模式
-let duel = null;   // 對戰模式（ai/local/online）
+let duel = null;   // 線上對戰狀態
 let online = null; // 線上連線狀態
 // 題庫分科懶載入：第一次需要哪科才抓哪科（慢速網路首載輕量），之後走快取
 const QFILES = { "國文": "q-chinese.js", "英文": "q-english.js", "數學": "q-math.js", "社會": "q-social.js", "自然": "q-science.js" };
@@ -633,10 +633,6 @@ function buildWheel() {
   });
   $("wheel").innerHTML = '<svg viewBox="0 0 320 320">' + parts + "</svg>";
 }
-function duelLater(fn, ms) {
-  const token = duel.token;
-  duel.timeouts.push(setTimeout(() => { if (duel && duel.token === token) fn(); }, ms));
-}
 function clearDuelTimers() {
   if (!duel) return;
   duel.timeouts.forEach(clearTimeout);
@@ -652,29 +648,6 @@ function resetWheel() {
   $("wheel").style.transition = "none";
   $("wheel").style.transform = "rotate(0deg)";
 }
-function startDuel(mode, names) {
-  mode = mode || "local";
-  names = names || ["玩家1", "玩家2"];
-  if (duel) { duel.token++; clearDuelTimers(); }
-  duel = {
-    mode, state: createDuelState(), used: new Set(), wheelRotation: 0,
-    busy: false, timer: null, timeouts: [], token: Date.now(),
-    currentQ: null, currentOrder: null
-  };
-  if (mode === "local") {
-    duel.state.players[0].name = names[0]; duel.state.players[1].name = names[1];
-  }
-  resetWheel();
-  show("screen-duel");
-  renderDuelPlayers();
-  showHandoff(0, () => duelWheelPhase(names[0] + "先攻！按轉盤決定科目"));
-}
-function showHandoff(playerIdx, next) {
-  $("handoff-title").textContent = "換 " + playerLabel(playerIdx) + " 了";
-  $("btn-handoff").textContent = "我是 " + playerLabel(playerIdx) + "，開始";
-  $("handoff").classList.remove("hidden");
-  $("btn-handoff").onclick = () => { $("handoff").classList.add("hidden"); next(); };
-}
 function renderDuelPlayers() {
   $("duel-name-0").textContent = playerLabel(0);
   $("duel-name-1").textContent = playerLabel(1);
@@ -686,24 +659,6 @@ function renderDuelPlayers() {
   $("duel-player-1").classList.toggle("active", duel.state.turn === 1 && !duel.state.finished);
 }
 function duelBanner(text) { $("duel-banner").textContent = text; }
-let duelRetryFn = null;
-function duelLoadError(retryFn) {
-  duelRetryFn = retryFn;
-  duelBanner("題庫載入失敗（已自動重試 3 次）。檢查網路後按下面按鈕再試。");
-  const b = $("btn-duel-retry"); if (b) b.classList.remove("hidden");
-}
-function hideDuelRetry() { const b = $("btn-duel-retry"); if (b) b.classList.add("hidden"); duelRetryFn = null; }
-function duelWheelPhase(msg) {
-  renderDuelPlayers();
-  $("duel-wheel-wrap").classList.remove("hidden");
-  $("duel-crown-wrap").classList.add("hidden");
-  $("duel-question-wrap").classList.add("hidden");
-  const streak = duel.state.streak;
-  const turnName = playerLabel(duel.state.turn);
-  duelBanner(msg || (turnName + "的回合" + (streak ? "（連對 " + streak + "，再對 " + (3 - streak) + " 題挑戰王冠）" : "") + "，按轉盤！"));
-  $("btn-spin").disabled = false;
-  $("btn-spin").textContent = turnName + "，轉盤！";
-}
 function rotateWheelTo(seg) {
   const idx = WHEEL.indexOf(seg);
   const segDeg = 360 / WHEEL.length;
@@ -716,131 +671,6 @@ function rotateWheelTo(seg) {
   wheel.style.transition = "transform 3.2s cubic-bezier(.12,.8,.08,1)";
   wheel.style.transform = "rotate(" + duel.wheelRotation + "deg)";
 }
-function spinWheel() {
-  if (!duel || duel.busy || duel.state.phase !== "spin") return;
-  duel.busy = true;
-  $("btn-spin").disabled = true;
-  const seg = duelSpin(duel.state, Math.random);
-  rotateWheelTo(seg);
-  duelLater(() => {
-    duel.busy = false;
-    if (seg === "王冠") duelCrownChoosePhase("轉到王冠！");
-    else duelAsk(duel.state.category, false);
-  }, 3350);
-}
-function duelCrownChoosePhase(prefix) {
-  renderDuelPlayers();
-  $("duel-wheel-wrap").classList.add("hidden");
-  $("duel-question-wrap").classList.add("hidden");
-  $("duel-crown-wrap").classList.remove("hidden");
-  duelBanner((prefix || "") + playerLabel(duel.state.turn) + "，王冠挑戰！選一科來集皇冠");
-  const box = $("duel-crown-choices");
-  box.innerHTML = "";
-  missingCrowns(duel.state, duel.state.turn).forEach((cat) => {
-    const btn = document.createElement("button");
-    btn.className = "crown-choice";
-    btn.style.background = CAT_COLORS[cat];
-    btn.innerHTML = '<span class="cat-icon">' + catIconSVG(cat) + "</span><span>" + cat + "</span>";
-    btn.addEventListener("click", () => {
-      if (duelChooseCrown(duel.state, cat)) duelAsk(cat, true);
-    });
-    box.appendChild(btn);
-  });
-}
-function drawDuelQuestion(category) {
-  const subject = category === "綜合" ? (duel._mixedSubject || SUBJECTS.find((x) => QBANK[x])) : category;
-  return getDealer().draw(subject);
-}
-async function duelAsk(category, isCrown) {
-  renderDuelPlayers();
-  const needSubject = category === "綜合" ? null : category;
-  if (needSubject && !QBANK[needSubject]) {
-    duelBanner("載入【" + needSubject + "】題庫中…慢速網路請稍候");
-    try { await loadSubject(needSubject); } catch (e) {
-      duelLoadError(() => duelAsk(category, isCrown)); return;
-    }
-  }
-  if (category === "綜合" && !SUBJECTS.every((x) => QBANK[x])) {
-    // 綜合只載入隨機一科，不必全抓
-    const pick = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
-    if (!QBANK[pick]) {
-      duelBanner("載入題庫中…慢速網路請稍候");
-      try { await loadSubject(pick); } catch (e) { duelLoadError(() => duelAsk(category, isCrown)); return; }
-    }
-    category = "綜合";
-    duel._mixedSubject = pick;
-  }
-  hideDuelRetry();
-  $("duel-wheel-wrap").classList.add("hidden");
-  $("duel-crown-wrap").classList.add("hidden");
-  $("duel-question-wrap").classList.remove("hidden");
-  const q = drawDuelQuestion(category);
-  duel.currentQ = q;
-  duel.currentOrder = shuffle(q.options.map((text, i) => ({ text, correct: i === q.answer })));
-  duelBanner(isCrown
-    ? playerLabel(duel.state.turn) + "的王冠挑戰：" + category + "！"
-    : playerLabel(duel.state.turn) + "抽到【" + category + "】");
-  const tag = $("duel-subject");
-  tag.textContent = (isCrown ? "王冠挑戰・" : "") + q.subject + "・" + q.unit + "・" + diffLabel(q);
-  tag.style.background = CAT_COLORS[category];
-  $("duel-question").textContent = q.q;
-  $("duel-feedback").className = "feedback hidden";
-  const box = $("duel-options");
-  box.innerHTML = "";
-  const letters = ["A", "B", "C", "D"];
-  duel.currentOrder.forEach((opt, i) => {
-    const btn = document.createElement("button");
-    btn.className = "option";
-    btn.textContent = letters[i] + ". " + opt.text;
-    btn.addEventListener("click", () => duelResolve(i));
-    box.appendChild(btn);
-  });
-  const bar = $("duel-timer-bar");
-  bar.classList.remove("low");
-  bar.style.width = "100%";
-    const deadline = Date.now() + 20000;
-    clearInterval(duel.timer);
-    duel.timer = setInterval(() => {
-      const remain = (deadline - Date.now()) / 1000;
-      bar.style.width = Math.max(0, remain / 20 * 100) + "%";
-      if (remain <= 5) bar.classList.add("low");
-      if (remain <= 0) { clearInterval(duel.timer); duelResolve(-1); }
-    }, 100);
-}
-function duelResolve(picked) {
-  if (!duel || duel.busy) return;
-  duel.busy = true;
-  clearInterval(duel.timer);
-  const q = duel.currentQ;
-  const correctIdx = duel.currentOrder.findIndex((o) => o.correct);
-  const isRight = picked === correctIdx;
-  document.querySelectorAll("#duel-options .option").forEach((btn, i) => {
-    btn.disabled = true;
-    if (i === correctIdx) btn.classList.add("correct");
-    else if (i === picked) btn.classList.add("wrong");
-  });
-  const ev = duelAnswer(duel.state, isRight);
-  const fb = $("duel-feedback");
-  const who = playerLabel(duel.state.turn === 0 || ev ? (ev ? ev.player : 0) : 1);
-  fb.className = "feedback " + (isRight ? "good" : "bad");
-  fb.textContent = (picked < 0 ? "時間到！" : isRight ? who + "答對了！" : who + "答錯了。") +
-    (isRight ? "" : "正確答案：" + q.options[q.answer] + "。") + q.explain +
-    (ev && ev.crownWon ? " 集到【" + ev.crownWon + "】皇冠！" : "");
-  if (ev && ev.crownWon) confetti();
-  renderDuelPlayers();
-  duelLater(() => {
-    duel.busy = false;
-    if (duel.state.finished) return duelResult();
-    if (duel.state.phase === "chooseCrown") return duelCrownChoosePhase("連對 3 題！");
-    if (duel.mode === "local" && ev && ev.turnPassed) {
-      const nextIdx = duel.state.turn;
-      return showHandoff(nextIdx, () => duelWheelPhase("換 " + playerLabel(nextIdx) + " 的回合"));
-    }
-    duelWheelPhase(ev && ev.turnPassed
-      ? "換" + playerLabel(duel.state.turn) + "的回合"
-      : null);
-  }, 2800);
-}
 function duelResult() {
   const s = duel.state;
   $("result-name-0").textContent = playerLabel(0);
@@ -849,7 +679,7 @@ function duelResult() {
   $("result-avatar-player2").innerHTML = avatarSVG(true);
   renderCrownSlots($("result-crowns-player"), s.players[0].crowns);
   renderCrownSlots($("result-crowns-ai"), s.players[1].crowns);
-  const iWon = duel.mode === "online" ? s.winner === online.myIndex : s.winner >= 0;
+  const iWon = online && s.winner === online.myIndex;
   if (s.winner >= 0) {
     $("duel-result-title").textContent = playerLabel(s.winner) + " 獲勝，知識王！";
     $("duel-result-sub").textContent = s.players[s.winner].crowns.length >= 6
@@ -1158,7 +988,6 @@ function cleanupOnline() {
 function onlineDisconnected(msg) {
   cleanupOnline();
   if (duel) { duel.token++; clearDuelTimers(); }
-  $("handoff").classList.add("hidden");
   $("room-info").classList.add("hidden");
   show("screen-start");
   onlineStatus(msg || "對方已離線，對戰結束。可以重新建立或加入房間。");
@@ -1859,24 +1688,11 @@ function finishAgentMission() {
 $("logo-crown").innerHTML = crownSVG();
 $("duel-result-crown").innerHTML = crownSVG();
 $("wheel-hub").innerHTML = crownSVG();
-$("home-avatar-player").innerHTML = avatarSVG(false);
-$("home-avatar-player2").innerHTML = avatarSVG(true);
 $("duel-avatar-0").innerHTML = avatarSVG(false);
 $("duel-avatar-1").innerHTML = avatarSVG(true);
 $("result-avatar-player").innerHTML = avatarSVG(false);
 $("result-avatar-player2").innerHTML = avatarSVG(true);
-renderCrownSlots($("home-crowns-player"), []);
-renderCrownSlots($("home-crowns-ai"), []);
 buildWheel();
-$("btn-duel-local-top").addEventListener("click", () => {
-  document.getElementById("local-name-0").scrollIntoView({ behavior: "smooth", block: "center" });
-});
-$("btn-local-duel").addEventListener("click", () => {
-  const n0 = $("local-name-0").value.trim().slice(0, 8) || "玩家1";
-  const n1 = $("local-name-1").value.trim().slice(0, 8) || "玩家2";
-  localStorage.setItem("xuece-king-local-names", JSON.stringify([n0, n1]));
-  startDuel("local", [n0, n1]);
-});
 $("btn-create-room").addEventListener("click", createRoom);
 $("btn-join-room").addEventListener("click", joinRoom);
 $("btn-copy-link").addEventListener("click", async () => {
@@ -1887,17 +1703,14 @@ $("btn-copy-link").addEventListener("click", async () => {
 });
 $("btn-spin").addEventListener("click", () => {
   if (duel && duel.mode === "online") onlineAction("spin");
-  else spinWheel();
 });
 $("btn-quit-duel").addEventListener("click", () => {
   if (duel && duel.mode === "online") { cleanupOnline(); $("room-info").classList.add("hidden"); }
   if (duel) { duel.token++; clearDuelTimers(); }
-  $("handoff").classList.add("hidden");
   show("screen-start");
 });
 $("btn-duel-again").addEventListener("click", () => {
   if (duel && duel.mode === "online") { onlineAction("rematch"); duelBanner("已送出再戰，等待開始…"); }
-  else if (duel) startDuel("local", [duel.state.players[0].name, duel.state.players[1].name]);
 });
 $("btn-duel-home").addEventListener("click", () => {
   if (duel && duel.mode === "online") { cleanupOnline(); $("room-info").classList.add("hidden"); }
@@ -1905,8 +1718,6 @@ $("btn-duel-home").addEventListener("click", () => {
 });
 // 還原名字、處理邀請連結 ?room=CODE
 try {
-  const savedLocal = JSON.parse(localStorage.getItem("xuece-king-local-names") || "null");
-  if (savedLocal) { $("local-name-0").value = savedLocal[0] || ""; $("local-name-1").value = savedLocal[1] || ""; }
   $("online-name").value = localStorage.getItem("xuece-king-online-name") || "";
 } catch (e) {}
 const roomParam = new URLSearchParams(location.search).get("room");
@@ -1948,12 +1759,6 @@ $("btn-wrong-sprint").addEventListener("click", () => {
   show("screen-quiz"); nextQuestion();
 });
 refreshWrongCount();
-const duelRetryBtn = $("btn-duel-retry");
-if (duelRetryBtn) duelRetryBtn.addEventListener("click", () => {
-  const fn = duelRetryFn; hideDuelRetry();
-  duelBanner("重新載入題庫中…慢速網路請稍候");
-  if (fn) fn();
-});
 preloadBanks();
 $("btn-again").addEventListener("click", startGame);
 $("btn-home").addEventListener("click", () => show("screen-start"));
