@@ -553,5 +553,18 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(appL.includes("interleaveQueue(pool.slice(0, 20)") && appL.includes("weakFirst"), "solo interleave + weak weighting");
   ok(appL.includes("信心校準") && appL.includes("過度自信"), "calibration summary copy");
 }
+// Logo 圖示：favicon/apple-touch/manifest + 主畫面 logo 圖
+{
+  const htmlI = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  const appI = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  const svgI = fs.readFileSync(new URL("./icon.svg", import.meta.url), "utf8");
+  const manI = JSON.parse(fs.readFileSync(new URL("./manifest.webmanifest", import.meta.url), "utf8"));
+  ok(htmlI.includes('rel="icon"') && htmlI.includes('href="icon.svg"'), "favicon icon.svg linked");
+  ok(htmlI.includes('rel="apple-touch-icon"') && htmlI.includes('sizes="180x180"'), "apple-touch-icon 180 linked");
+  ok(htmlI.includes('rel="manifest"') && manI.icons.length >= 2 && manI.icons.every(i => i.src === "icon.svg"), "manifest icons icon.svg");
+  ok(htmlI.includes('class="logo-img"') && htmlI.includes('src="icon.svg"'), "home logo img icon.svg");
+  ok(svgI.startsWith("<svg") && svgI.includes("data:image/webp;base64,") && svgI.length < 40000, "icon.svg embedded webp, small");
+  ok(appI.includes('toDataURL("image/png")') && appI.includes("apple-touch-icon"), "iOS apple-touch PNG runtime conversion");
+}
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

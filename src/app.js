@@ -2077,8 +2077,9 @@ function finishGzAll() {
   refreshAgentDue(); refreshWrongCount();
 }
 
+// iOS 主畫面圖示不吃 SVG：載入 icon.svg 後用 canvas 轉 180 PNG data URI 換上
+(function(){try{const img=new Image();img.onload=function(){try{const c=document.createElement("canvas");c.width=180;c.height=180;c.getContext("2d").drawImage(img,0,0,180,180);let l=document.querySelector('link[rel="apple-touch-icon"]');if(!l){l=document.createElement("link");l.rel="apple-touch-icon";document.head.appendChild(l)}l.href=c.toDataURL("image/png")}catch(e){}};img.src="icon.svg"}catch(e){}})();
 // ---------- 初始化 ----------
-$("logo-crown").innerHTML = crownSVG();
 $("duel-result-crown").innerHTML = crownSVG();
 $("wheel-hub").innerHTML = crownSVG();
 $("duel-avatar-0").innerHTML = avatarSVG(false);
