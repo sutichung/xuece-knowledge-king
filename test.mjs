@@ -458,5 +458,45 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(appD.includes("createOnlineHost") && appD.includes("createGuestSession") && appD.includes("beginOnlineDuel"),
     "online duel logic kept");
 }
+// 國文整合專區：混出三來源 8/8/4、未練優先、弱分類加重、非選至多1、信心/復盤接線
+{
+  const past = [];
+  for (let i = 0; i < 30; i++) past.push({ id: "past-115-chinese-" + i, type: i % 10 === 9 ? "open" : (i % 5 === 4 ? "multi" : "single") });
+  const gz = [];
+  for (let i = 0; i < 40; i++) gz.push({ id: "gz-" + i, cat: i % 4 === 0 ? "成語" : "形音義" });
+  const infinite = [0, 1, 2, 3].map(i => ({ id: "gz-inf-" + i, cat: "成語" }));
+  let seed = 42; const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const q1 = M.buildChineseIntegratedQueue({ past, gz, infinite, pastSeen: {}, gzSeen: {}, weakCat: "成語", rng });
+  ok(q1.length === 20, "gzall queue 20, got " + q1.length);
+  ok(q1.filter(x => x.source === "past").length === 8, "gzall past 8");
+  ok(q1.filter(x => x.source === "gz").length === 8, "gzall gz 8");
+  ok(q1.filter(x => x.source === "infinite").length === 4, "gzall infinite 4");
+  ok(q1.filter(x => x.source === "past" && x.data.type === "open").length <= 1, "gzall open <=1");
+  ok(q1.filter(x => x.source === "gz" && x.data.cat === "成語").length >= 3, "gzall weak cat >=3");
+  ok(new Set(q1.map(x => x.source + ":" + x.data.id)).size === 20, "gzall no duplicates");
+  // 未練優先：已練的歷屆/專區題不應排進（池夠大時）
+  const pastSeen = {}; past.slice(0, 22).forEach(q => pastSeen[q.id] = 1);
+  const gzSeen = {}; gz.slice(0, 32).forEach(q => gzSeen[q.id] = 1);
+  const q2 = M.buildChineseIntegratedQueue({ past, gz, infinite, pastSeen, gzSeen, weakCat: null, rng });
+  ok(q2.filter(x => x.source === "past").every(x => !pastSeen[x.data.id]), "gzall past unseen first");
+  ok(q2.filter(x => x.source === "gz").every(x => !gzSeen[x.data.id]), "gzall gz unseen first");
+  const htmlG = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  const appG = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  const homeG = htmlG.slice(htmlG.indexOf('id="screen-start"'), htmlG.indexOf('id="screen-duel"'));
+  ok(homeG.includes("國文整合專區") && homeG.includes("btn-gzall") &&
+     homeG.includes("特工任務") && homeG.includes("國文專區") && homeG.includes("歷屆逐題練習"),
+    "gzall entry added, old entries kept");
+  ok(htmlG.includes('id="screen-gzall"') && htmlG.includes('id="gzall-header"') &&
+     htmlG.includes("gzall-confidence") && htmlG.includes("gzall-errorkind") && htmlG.includes("gzall-selfeval"),
+    "gzall screen + confidence/errorkind/selfeval UI");
+  const gzallHead = htmlG.slice(htmlG.indexOf('id="gzall-header"'), htmlG.indexOf('id="gzall-quiz"'));
+  ok(gzallHead.includes("老師自學站") && gzallHead.includes("btn-gzall-start"), "gzall header teacher links kept");
+  ok(appG.includes('setQuizFocus(["gzall-header"], true)') && appG.includes('setQuizFocus(["gzall-header"], false)'),
+    "gzall focus hide+restore wired");
+  ok(appG.includes("buildChineseIntegratedQueue") && appG.includes("agentMissionSummary(m.records)") &&
+     appG.includes("agentReviewSchedule(m.records") && appG.includes('scoreSummaryText(s.right, s.total, { year: 115, subject: "國文" })'),
+    "gzall mix + summary + schedule + 115 standards wired");
+  ok(appG.includes("官方試題原圖") && appG.includes("非選擇題不計分"), "gzall figure link + open unscored");
+}
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

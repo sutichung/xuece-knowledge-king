@@ -401,8 +401,57 @@ function agentReviewSchedule(records, nowMs) {
 function agentDueReviews(list, nowMs) {
   return (list || []).filter((x) => x.due <= nowMs).sort((a, b) => a.due - b.due);
 }
+// 國文整合專區混出：一輪 20 題＝歷屆國文 8＋專區原創 8＋無限生成 4。
+// 未練優先（seen 內的排後面，整池練完才重出）；專區弱分類至少占 3 題（有題才算）；
+// 歷屆非選每輪至多 1 題（自評不計分）；三來源交錯洗牌、同一題不重複。純函式供測試。
+function buildChineseIntegratedQueue(opts) {
+  const rng = (opts && opts.rng) || Math.random;
+  const shuf = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  const unseenFirst = (items, seen) =>
+    shuf(items.filter((q) => !(seen || {})[q.id])).concat(shuf(items.filter((q) => (seen || {})[q.id])));
+  const pastPool = unseenFirst(opts.past || [], opts.pastSeen);
+  const pastPick = [];
+  let openUsed = 0;
+  for (const q of pastPool) {
+    if (pastPick.length >= 8) break;
+    if (q.type === "open") { if (openUsed >= 1) continue; openUsed++; }
+    pastPick.push({ source: "past", data: q });
+  }
+  const gzPoolAll = unseenFirst(opts.gz || [], opts.gzSeen);
+  const gzPick = [];
+  if (opts.weakCat) {
+    for (const q of gzPoolAll) {
+      if (gzPick.length >= 3) break;
+      if (q.cat === opts.weakCat) gzPick.push({ source: "gz", data: q });
+    }
+  }
+  for (const q of gzPoolAll) {
+    if (gzPick.length >= 8) break;
+    if (!gzPick.some((x) => x.data.id === q.id)) gzPick.push({ source: "gz", data: q });
+  }
+  const infPick = (opts.infinite || []).slice(0, 4).map((q) => ({ source: "infinite", data: q }));
+  let queue = pastPick.concat(gzPick, infPick);
+  // 任一來源不足時用其他來源補滿 20（不重複）
+  if (queue.length < 20) {
+    const used = new Set(queue.map((x) => x.source + ":" + x.data.id));
+    for (const q of gzPoolAll.concat(pastPool)) {
+      if (queue.length >= 20) break;
+      const src = q.cat ? "gz" : "past";
+      if (used.has(src + ":" + q.id)) continue;
+      if (src === "past" && q.type === "open" && openUsed >= 1) continue;
+      if (src === "past" && q.type === "open") openUsed++;
+      used.add(src + ":" + q.id);
+      queue.push({ source: src, data: q });
+    }
+  }
+  return shuf(queue);
+}
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, mergeWrongBook, loadWithRetry, generateInfiniteQuestion, agentClassifyError, agentMissionSummary, agentReviewSchedule, agentDueReviews };
+  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, mergeWrongBook, loadWithRetry, generateInfiniteQuestion, agentClassifyError, agentMissionSummary, agentReviewSchedule, agentDueReviews, buildChineseIntegratedQueue };
 }
 
 // ---------- 瀏覽器 UI ----------
@@ -563,7 +612,7 @@ function shuffle(arr) {
   return a;
 }
 function show(screenId) {
-  ["screen-start", "screen-duel", "screen-duel-result", "screen-quiz", "screen-result", "screen-gz", "screen-past", "screen-pastquiz", "screen-wrong", "screen-agent"]
+  ["screen-start", "screen-duel", "screen-duel-result", "screen-quiz", "screen-result", "screen-gz", "screen-past", "screen-pastquiz", "screen-wrong", "screen-agent", "screen-gzall"]
     .forEach((id) => $(id).classList.toggle("hidden", id !== screenId));
   window.scrollTo(0, 0);
 }
@@ -1542,7 +1591,7 @@ function gradeGzQuestion(picked) {
     options: q.options, answer: q.answer, explain: q.explain, ts: Date.now() });
   const fb = $("gz-feedback");
   fb.className = "feedback " + (correct ? "good" : "bad");
-  fb.textContent = (correct ? "答對了！" : "答錯了，已收進錯題本。") + "正解：" + q.options[q.answer] + "。" + q.explain;
+  fb.textContent = (correct ? "答對了！" : "答錯了，已收進錯題本。") + "正解：" + (Array.isArray(q.answer) ? q.answer.map((i) => q.options[i]).join("、") : q.options[q.answer]) + "。" + (q.explain || "");
   fb.classList.remove("hidden");
   $("gz-score").textContent = "答對 " + gz.right + " / " + gz.graded;
   const next = $("gz-next");
@@ -1616,7 +1665,7 @@ async function startAgentMission(reviewOnly) {
 function nextAgentQuestion() {
   const m = agentMission;
   if (!m || m.index >= m.queue.length) return finishAgentMission();
-  const q = m.queue[m.index]; m.picked = null; m.locked = false;
+  const q = m.queue[m.index]; m.picked = null; m.pickedSet = new Set(); m.locked = false;
   $("agent-count").textContent = "蒐集情報・第 " + (m.index + 1) + " / " + m.queue.length + " 題（不限時間）";
   $("agent-cat").textContent = q.subject + "・" + (q.unit || "綜合");
   $("agent-question").textContent = q.q;
@@ -1627,9 +1676,17 @@ function nextAgentQuestion() {
     const b = document.createElement("button");
     b.className = "option"; b.textContent = text; b.dataset.idx = i;
     b.addEventListener("click", () => {
-      if (m.locked) return; m.picked = i;
-      [...box.children].forEach((x) => x.classList.toggle("correct", Number(x.dataset.idx) === i));
-      $("agent-confidence").classList.remove("hidden");
+      if (m.locked) return;
+      if (Array.isArray(q.answer)) { // 歷屆多選複習：可複選，選完標信心
+        m.pickedSet.has(i) ? m.pickedSet.delete(i) : m.pickedSet.add(i);
+        b.classList.toggle("selected", m.pickedSet.has(i));
+        m.picked = m.pickedSet.size ? [...m.pickedSet] : null;
+      } else {
+        m.picked = i;
+        [...box.children].forEach((x) => x.classList.toggle("correct", Number(x.dataset.idx) === i));
+      }
+      if (m.picked !== null) $("agent-confidence").classList.remove("hidden");
+      else $("agent-confidence").classList.add("hidden");
     });
     box.appendChild(b);
   });
@@ -1639,15 +1696,19 @@ function gradeAgentQuestion(confidence) {
   const m = agentMission; if (!m || m.locked || m.picked === null) return;
   m.locked = true;
   const q = m.queue[m.index];
-  const correct = m.picked === q.answer;
+  const correct = Array.isArray(q.answer)
+    ? JSON.stringify([...m.picked].sort((a, b) => a - b)) === JSON.stringify(q.answer.slice().sort((a, b) => a - b))
+    : m.picked === q.answer;
   const record = { subject: q.subject, unit: q.unit, q: q.q, options: q.options, answer: q.answer,
     explain: q.explain, correct, confidence, errorKind: null };
   m.records.push(record); m.current = record;
   if (q.id) markSeen(q);
   [...$("agent-options").children].forEach((b) => {
     b.disabled = true; b.classList.remove("correct");
-    if (Number(b.dataset.idx) === q.answer) b.classList.add("correct");
-    else if (Number(b.dataset.idx) === m.picked) b.classList.add("wrong");
+    const ansArr = Array.isArray(q.answer) ? q.answer : [q.answer];
+    const pickArr = Array.isArray(m.picked) ? m.picked : [m.picked];
+    if (ansArr.includes(Number(b.dataset.idx))) b.classList.add("correct");
+    else if (pickArr.includes(Number(b.dataset.idx))) b.classList.add("wrong");
   });
   $("agent-confidence").classList.add("hidden");
   if (!correct) {
@@ -1658,7 +1719,7 @@ function gradeAgentQuestion(confidence) {
   const fb = $("agent-feedback");
   fb.className = "feedback " + (correct ? "good" : "bad");
   fb.textContent = "分析研判：" + (correct ? (confidence === "guess" ? "猜對了，這是假會，已排 3 天後再測。" : "答對，真會。")
-    : "答錯，已進錯題本並排明天再測。") + "正解：" + q.options[q.answer] + "。" + q.explain;
+    : "答錯，已進錯題本並排明天再測。") + "正解：" + (Array.isArray(q.answer) ? q.answer.map((i) => q.options[i]).join("、") : q.options[q.answer]) + "。" + (q.explain || "");
   fb.classList.remove("hidden");
   const next = $("agent-next");
   next.textContent = m.index + 1 >= m.queue.length ? "看復盤簡報" : "下一題";
@@ -1682,6 +1743,245 @@ function finishAgentMission() {
     Object.entries(s.kinds).map(([k, v]) => k + " " + v).join("、") + "。" + s.nextMission +
     " 已排間隔複習 " + scheduled.length + " 題（錯題明天、猜對 3 天後）。";
   refreshAgentDue();
+}
+
+// ---------- 國文整合專區（歷屆國文＋專區原創＋無限生成，套特工任務流程） ----------
+let gzAll = null, gzAllPast = [], gzAllPaper = {};
+function gzAllWeakCat() {
+  const counts = {};
+  for (const e of loadWrongBook()) if (e.unit && GZ_CATS.includes(e.unit)) counts[e.unit] = (counts[e.unit] || 0) + 1;
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return top ? top[0] : null;
+}
+async function openGzAll() {
+  show("screen-gzall");
+  setQuizFocus(["gzall-header"], false);
+  $("gzall-quiz").classList.add("hidden"); $("gzall-result").classList.add("hidden");
+  const brief = $("gzall-brief"), btn = $("btn-gzall-start");
+  brief.textContent = "任務簡報載入中…（國文專區題庫＋歷屆國文，慢速網路請稍候）";
+  btn.disabled = true;
+  try {
+    await loadGzData();
+    await loadPastpapers();
+    // 慢速網路只載未練最少的 3 個年份歷屆國文（每輪輪替，練過的年份自然換掉）
+    const seen = loadPastSeen();
+    const years = [108, 109, 110, 111, 112, 113, 114, 115];
+    const seenCount = (y) => Object.keys(seen).filter((id) => id.startsWith("past-" + y + "-chinese-")).length;
+    const pickYears = years.slice().sort((a, b) => seenCount(a) - seenCount(b) || b - a).slice(0, 3);
+    gzAllPast = [];
+    for (const y of pickYears) gzAllPast = gzAllPast.concat(await loadPastQuizData("chinese", y));
+    gzAllPaper = {};
+    for (const x of (window.PASTPAPERS || []))
+      if (x.subject === "國綜" || x.subject === "國文（選擇題）") gzAllPaper[x.year] = x.paper;
+    const weak = gzAllWeakCat();
+    brief.textContent = "任務簡報：一輪 20 題＝歷屆國文 8 題（本輪 " + pickYears.join("、") +
+      " 年，未練優先）＋專區原創 8 題" + (weak ? "（弱分類「" + weak + "」至少 3 題）" : "") +
+      "＋無限生成 4 題，三來源交錯混出。不限時間；每題先選答案、標信心（確定／猜的），再看講解歸類錯因；" +
+      "非選自評不計分。復盤看正確率、猜對假會與最弱分類，錯題明天、猜對 3 天後間隔複習，結算依 115 年五標。";
+    btn.disabled = false;
+  } catch (e) {
+    brief.textContent = "題庫載入失敗（已自動重試 3 次），點開始重新載入。";
+    btn.disabled = false;
+  }
+}
+function startGzAll() {
+  if (!window.GZBANK || !window.GZLEX || !gzAllPast.length) { openGzAll(); return; }
+  const recent = loadGzInfiniteRecent();
+  const infinite = [];
+  for (let i = 0; i < 4; i++) {
+    const q = generateInfiniteQuestion(window.GZLEX, recent.concat(infinite.map((x) => x.key)), Math.random);
+    infinite.push(q);
+  }
+  const queue = buildChineseIntegratedQueue({
+    past: gzAllPast, gz: window.GZBANK, infinite,
+    pastSeen: loadPastSeen(), gzSeen: loadGzSeen(), weakCat: gzAllWeakCat(), rng: Math.random });
+  gzAll = { queue, index: 0, records: [], unscored: 0, picked: null, pickedSet: new Set(), locked: false, current: null };
+  setQuizFocus(["gzall-header"], true);
+  $("gzall-quiz").classList.remove("hidden"); $("gzall-result").classList.add("hidden");
+  nextGzAllQuestion();
+}
+function gzAllLabel(item) {
+  const q = item.data;
+  if (item.source === "past") return "歷屆・" + pastSourceLabel(q);
+  if (item.source === "gz") return "國文專區・" + q.cat;
+  return "無限生成・" + q.cat;
+}
+function nextGzAllQuestion() {
+  const m = gzAll;
+  if (!m || m.index >= m.queue.length) return finishGzAll();
+  const item = m.queue[m.index], q = item.data;
+  m.picked = null; m.pickedSet = new Set(); m.locked = false; m.current = null;
+  const graded = m.records.length, right = m.records.filter((r) => r.correct).length;
+  $("gzall-count").textContent = "整合任務・第 " + (m.index + 1) + " / " + m.queue.length + " 題（不限時間）";
+  $("gzall-score").textContent = "答對 " + right + " / " + graded;
+  $("gzall-cat").textContent = gzAllLabel(item);
+  const pass = $("gzall-passage");
+  if (item.source === "past" && q.passage) { pass.textContent = q.passage; pass.classList.remove("hidden"); }
+  else pass.classList.add("hidden");
+  $("gzall-question").textContent = item.source === "past" ? q.stem : q.q;
+  const fig = $("gzall-figure");
+  if (item.source === "past" && q.figure) {
+    fig.className = "feedback";
+    fig.innerHTML = "這題有圖表，文字版可能不完整。";
+    if (gzAllPaper[q.year]) {
+      const a = document.createElement("a");
+      a.href = gzAllPaper[q.year] + (q.page ? "#page=" + q.page : "");
+      a.target = "_blank"; a.rel = "noopener";
+      a.textContent = "點我看官方試題原圖（第 " + (q.page || "?") + " 頁）";
+      fig.appendChild(a);
+    }
+    fig.classList.remove("hidden");
+  } else fig.classList.add("hidden");
+  $("gzall-feedback").classList.add("hidden"); $("gzall-next").classList.add("hidden");
+  $("gzall-confidence").classList.add("hidden"); $("gzall-errorkind").classList.add("hidden");
+  $("gzall-selfeval").classList.add("hidden"); $("gzall-submit").classList.add("hidden");
+  const box = $("gzall-options"); box.innerHTML = "";
+  const isMulti = item.source === "past" && q.type === "multi";
+  const isOpen = item.source === "past" && q.type === "open";
+  if (isOpen) {
+    const b = document.createElement("button");
+    b.className = "big-btn duel-btn"; b.textContent = "看官方參考答案／評分要點";
+    b.addEventListener("click", () => gradeGzAllOpen());
+    box.appendChild(b);
+  } else {
+    const order = item.source === "past"
+      ? q.options.map((text, i) => ({ text, i }))
+      : shuffle(q.options.map((text, i) => ({ text, i })));
+    order.forEach(({ text, i }) => {
+      const b = document.createElement("button");
+      b.className = "option";
+      b.textContent = item.source === "past" ? "(" + "ABCDEFGHIJ"[i] + ") " + text : text;
+      b.dataset.idx = i;
+      b.addEventListener("click", () => {
+        if (m.locked) return;
+        if (isMulti) {
+          m.pickedSet.has(i) ? m.pickedSet.delete(i) : m.pickedSet.add(i);
+          b.classList.toggle("selected", m.pickedSet.has(i));
+          $("gzall-submit").classList.toggle("hidden", !m.pickedSet.size);
+        } else {
+          m.picked = i;
+          [...box.children].forEach((x) => x.classList.toggle("correct", Number(x.dataset.idx) === i));
+          $("gzall-confidence").classList.remove("hidden");
+        }
+      });
+      box.appendChild(b);
+    });
+    if (isMulti) $("gzall-submit").onclick = () => {
+      if (m.locked || !m.pickedSet.size) return;
+      m.picked = [...m.pickedSet];
+      $("gzall-submit").classList.add("hidden");
+      $("gzall-confidence").classList.remove("hidden");
+    };
+  }
+  window.scrollTo(0, 0);
+}
+function gzAllMarkSeen(item) {
+  const q = item.data;
+  if (item.source === "past") {
+    const seen = loadPastSeen(); seen[q.id] = 1;
+    localStorage.setItem("xuece-king-past-seen", JSON.stringify(seen));
+  } else if (item.source === "gz") {
+    const seen = loadGzSeen(); seen[q.id] = 1;
+    localStorage.setItem("xuece-king-gz-seen", JSON.stringify(seen));
+  } else {
+    const recent = loadGzInfiniteRecent().concat([q.key]).slice(-300);
+    localStorage.setItem("xuece-king-gz-infinite-recent", JSON.stringify(recent));
+  }
+}
+function gradeGzAllOpen() {
+  const m = gzAll; if (!m || m.locked) return;
+  m.locked = true;
+  const item = m.queue[m.index], q = item.data;
+  gzAllMarkSeen(item); m.unscored++;
+  $("gzall-options").innerHTML = "";
+  const fb = $("gzall-feedback");
+  fb.className = "feedback";
+  fb.textContent = "非選擇題不計分，自己對照官方要點。官方答案：" + (q.answerText || "（見官方評分原則）") +
+    (q.explain ? " 講解：" + q.explain : "") +
+    " 出處：大考中心 " + q.year + " 學測" + q.paperSubject + "第 " + q.no + " 題。";
+  fb.classList.remove("hidden");
+  $("gzall-selfeval").classList.remove("hidden");
+  const next = $("gzall-next");
+  next.textContent = m.index + 1 >= m.queue.length ? "看復盤簡報" : "下一題";
+  next.classList.remove("hidden");
+  next.onclick = () => { m.index++; nextGzAllQuestion(); };
+}
+function gradeGzAllQuestion(confidence) {
+  const m = gzAll; if (!m || m.locked || m.picked === null) return;
+  m.locked = true;
+  const item = m.queue[m.index], q = item.data;
+  gzAllMarkSeen(item);
+  let correct, answerForRecord, unit, qText, explain;
+  if (item.source === "past") {
+    const ans = (q.answer || []).slice().sort((a, b) => a - b);
+    const picked = (Array.isArray(m.picked) ? m.picked : [m.picked]).slice().sort((a, b) => a - b);
+    correct = ans.length ? JSON.stringify(picked) === JSON.stringify(ans) : null;
+    answerForRecord = q.type === "multi" ? ans : ans[0];
+    unit = "歷屆" + q.year; qText = q.stem; explain = q.explain || "";
+  } else {
+    correct = m.picked === q.answer;
+    answerForRecord = q.answer; unit = q.cat; qText = q.q; explain = q.explain;
+  }
+  const ansArr = Array.isArray(answerForRecord) ? answerForRecord : [answerForRecord];
+  const pickArr = Array.isArray(m.picked) ? m.picked : [m.picked];
+  [...$("gzall-options").children].forEach((b) => {
+    b.disabled = true; b.classList.remove("correct", "selected");
+    if (ansArr.includes(Number(b.dataset.idx))) b.classList.add("correct");
+    else if (pickArr.includes(Number(b.dataset.idx))) b.classList.add("wrong");
+  });
+  $("gzall-confidence").classList.add("hidden"); $("gzall-submit").classList.add("hidden");
+  const fb = $("gzall-feedback");
+  if (correct === null) { // 官方無答案題不計分
+    m.unscored++;
+    fb.className = "feedback";
+    fb.textContent = "這題官方公告無答案，所有考生均給分，不計分。官方答案：" + (q.answerText || "") +
+      (explain ? " 講解：" + explain : "");
+  } else {
+    const record = { subject: "國文", unit, q: qText, options: q.options, answer: answerForRecord,
+      explain, correct, confidence, errorKind: null };
+    m.records.push(record); m.current = record;
+    if (!correct) {
+      if (item.source === "past")
+        addWrong({ type: "past", id: q.id, year: q.year, subject: q.paperSubject, no: q.no,
+          q: q.stem.slice(0, 200), answerText: q.answerText, explain, ts: Date.now() });
+      else
+        addWrong({ type: "bank", subject: "國文專區", unit: q.cat, q: q.q,
+          options: q.options, answer: q.answer, explain, ts: Date.now() });
+      $("gzall-errorkind").classList.remove("hidden");
+    }
+    fb.className = "feedback " + (correct ? "good" : "bad");
+    fb.textContent = "分析研判：" + (correct ? (confidence === "guess" ? "猜對了，這是假會，已排 3 天後再測。" : "答對，真會。")
+      : "答錯，已進錯題本並排明天再測。") +
+      (item.source === "past"
+        ? "官方答案：" + (q.answerText || ansArr.map((i) => q.options[i]).join("、")) + "。" + (explain ? "講解：" + explain : "") +
+          " 出處：大考中心 " + q.year + " 學測" + q.paperSubject + "第 " + q.no + " 題。"
+        : "正解：" + q.options[q.answer] + "。" + explain);
+  }
+  fb.classList.remove("hidden");
+  const right = m.records.filter((r) => r.correct).length;
+  $("gzall-score").textContent = "答對 " + right + " / " + m.records.length;
+  const next = $("gzall-next");
+  next.textContent = m.index + 1 >= m.queue.length ? "看復盤簡報" : "下一題";
+  next.classList.remove("hidden");
+  next.onclick = () => { m.index++; nextGzAllQuestion(); };
+}
+function finishGzAll() {
+  const m = gzAll; if (!m) return;
+  const now = Date.now();
+  const scheduled = agentReviewSchedule(m.records, now);
+  const kept = loadAgentReviews().filter((x) => !scheduled.some((y) => y.q === x.q));
+  saveAgentReviews(kept.concat(scheduled));
+  const s = agentMissionSummary(m.records);
+  $("gzall-quiz").classList.add("hidden");
+  setQuizFocus(["gzall-header"], false);
+  const box = $("gzall-result"); box.classList.remove("hidden");
+  box.textContent = "復盤簡報：答對 " + s.right + " / " + s.total + "，正確率 " + s.pct + "%" +
+    (m.unscored ? "（另有 " + m.unscored + " 題非選／無答案不計分）" : "") +
+    "。猜對（假會）" + s.guessedRight + " 題。最弱分類：" + (s.weakestUnit || "無") + "。錯因分類：" +
+    Object.entries(s.kinds).map(([k, v]) => k + " " + v).join("、") + "。" + s.nextMission +
+    " 已排間隔複習 " + scheduled.length + " 題（錯題明天、猜對 3 天後）。" +
+    scoreSummaryText(s.right, s.total, { year: 115, subject: "國文" });
+  refreshAgentDue(); refreshWrongCount();
 }
 
 // ---------- 初始化 ----------
@@ -1740,6 +2040,26 @@ document.querySelectorAll("[data-errorkind]").forEach((b) => b.addEventListener(
   $("agent-errorkind").classList.add("hidden");
 }));
 refreshAgentDue();
+$("btn-gzall").addEventListener("click", openGzAll);
+$("btn-gzall-start").addEventListener("click", startGzAll);
+$("btn-gzall-home").addEventListener("click", () => { setQuizFocus(["gzall-header"], false); $("gzall-quiz").classList.add("hidden"); show("screen-start"); });
+$("gzall-conf-sure").addEventListener("click", () => gradeGzAllQuestion("sure"));
+$("gzall-conf-guess").addEventListener("click", () => gradeGzAllQuestion("guess"));
+$("gzall-self-yes").addEventListener("click", () => $("gzall-selfeval").classList.add("hidden"));
+$("gzall-self-no").addEventListener("click", () => {
+  const item = gzAll && gzAll.queue[gzAll.index];
+  if (item && item.source === "past") {
+    const q = item.data;
+    addWrong({ type: "past", id: q.id, year: q.year, subject: q.paperSubject, no: q.no,
+      q: q.stem.slice(0, 200), answerText: q.answerText, explain: q.explain || "", ts: Date.now() });
+    refreshWrongCount();
+  }
+  $("gzall-selfeval").classList.add("hidden");
+});
+document.querySelectorAll("[data-gzall-errorkind]").forEach((b) => b.addEventListener("click", () => {
+  if (gzAll && gzAll.current) gzAll.current.errorKind = b.dataset.gzallErrorkind;
+  $("gzall-errorkind").classList.add("hidden");
+}));
 $("btn-gz-start").addEventListener("click", startGzQuiz);
 $("btn-gz-infinite").addEventListener("click", startGzInfinite);
 $("btn-gz-home").addEventListener("click", () => { setQuizFocus(["gz-header", "gz-writing-wrap"], false); $("gz-quiz").classList.add("hidden"); show("screen-start"); });

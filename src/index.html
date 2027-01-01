@@ -73,6 +73,11 @@
       <button id="btn-agent" class="big-btn secondary">接受特工任務</button>
     </div>
     <div class="solo-box">
+      <h2>國文整合專區</h2>
+      <p class="rules">一次練完三種來源混出：一輪 20 題＝歷屆國文逐題 8 題＋國文專區原創 8 題＋無限生成 4 題，套特工任務流程（任務簡報、標信心、看講解歸類錯因、復盤、間隔複習），不限時間、練過不重複、答錯進錯題本，結算依 115 年五標。</p>
+      <button id="btn-gzall" class="big-btn secondary">進入國文整合專區</button>
+    </div>
+    <div class="solo-box">
       <h2>國文專區</h2>
       <p class="rules">依課堂篇目與學測分類整理的國文特訓 380 題題庫＋無限模式（詞庫程序生成，題目無限、不重複）：形音義、成語、文言詞義、古文15、國學常識、諸子百家、修辭文法、文學流派、現代文學、韻文詩詞、應用文、閱讀推論，不限時間、逐題作答馬上判對錯、每題都有解析；另有國寫知性／情意題目與寫作指引。練過的不重複出，答錯自動進錯題本。</p>
       <button id="btn-gz" class="big-btn secondary">進入國文專區</button>
@@ -298,6 +303,47 @@
     </div>
     <div id="agent-result" class="feedback good hidden"></div>
     <button id="btn-agent-home" class="big-btn secondary">回主畫面</button>
+  </section>
+
+  <!-- 國文整合專區：歷屆國文＋專區原創＋無限生成，套特工任務流程 -->
+  <section id="screen-gzall" class="screen hidden">
+    <div id="gzall-header">
+    <h1>國文整合專區</h1>
+    <p class="subtitle">老師的和我們的結合：原創題在本區練，老師題庫點下方連結去原站練，兩邊一起練。</p>
+    <a class="big-btn secondary past-open" href="https://claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-bank" target="_blank" rel="noopener">老師自學站・題庫練習 460 題（新分頁）</a>
+    <a class="big-btn secondary past-open" href="https://claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-words" target="_blank" rel="noopener">老師自學站・成語形音義每日一題 443 題（新分頁）</a>
+    <p id="gzall-brief" class="rules"></p>
+    <button id="btn-gzall-start" class="big-btn duel-btn">開始整合任務（20 題）</button>
+    </div>
+    <div id="gzall-quiz" class="hidden">
+      <div class="quiz-top"><span id="gzall-count"></span><span id="gzall-score"></span></div>
+      <div id="gzall-cat" class="subject-tag"></div>
+      <div id="gzall-passage" class="pq-passage hidden"></div>
+      <div id="gzall-question" class="question"></div>
+      <div id="gzall-figure" class="feedback hidden"></div>
+      <div id="gzall-options" class="options"></div>
+      <button id="gzall-submit" class="big-btn duel-btn hidden">送出答案（多選，選完再按）</button>
+      <div id="gzall-confidence" class="hidden">
+        <p class="rules">這題你的信心？</p>
+        <button id="gzall-conf-sure" class="big-btn secondary">確定</button>
+        <button id="gzall-conf-guess" class="big-btn secondary">猜的</button>
+      </div>
+      <div id="gzall-selfeval" class="hidden">
+        <p class="rules">非選擇題自評（不計分）：對照官方要點，你寫得出來嗎？</p>
+        <button id="gzall-self-yes" class="big-btn secondary">我會了</button>
+        <button id="gzall-self-no" class="big-btn secondary">還不會，收進錯題本</button>
+      </div>
+      <div id="gzall-errorkind" class="hidden">
+        <p class="rules">這題錯在哪？點一個歸類：</p>
+        <button class="chip" data-gzall-errorkind="觀念不懂">觀念不懂</button>
+        <button class="chip" data-gzall-errorkind="粗心">粗心</button>
+        <button class="chip" data-gzall-errorkind="猜錯">猜錯</button>
+      </div>
+      <div id="gzall-feedback" class="feedback hidden"></div>
+      <button id="gzall-next" class="big-btn hidden">下一題</button>
+    </div>
+    <div id="gzall-result" class="feedback good hidden"></div>
+    <button id="btn-gzall-home" class="big-btn secondary">回主畫面</button>
   </section>
 
 </main>
