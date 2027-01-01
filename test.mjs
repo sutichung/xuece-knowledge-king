@@ -347,8 +347,8 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(gzSection.length > 500 && !/setInterval|setTimeout|deadline|逾時|倒數/.test(gzSection),
     "gz has no timer/timeout");
   // 國文專區不重複：已練紀錄 + 未練優先
-  ok(app.includes("xuece-king-gz-seen") && gzSection.includes("unseen.concat(rest)"),
-    "gz seen-record unseen-first");
+  ok(app.includes("xuece-king-gz-seen") && gzSection.includes("interleaveQueue(unseen") && gzSection.includes(").concat(rest)"),
+    "gz seen-record unseen-first interleaved");
   // 全部模式混洗：gzPool 全部=全池，startGzQuiz 對全池 shuffle（分類交錯）
   ok(gzSection.includes('gzCat === "全部"') && gzSection.includes("shuffle(pool.filter"),
     "gz all-cats mixed shuffle");
@@ -497,6 +497,52 @@ console.log(`pass=${pass} fail=${fail}`);
      appG.includes("agentReviewSchedule(m.records") && appG.includes('scoreSummaryText(s.right, s.total, { year: 115, subject: "國文" })'),
     "gzall mix + summary + schedule + 115 standards wired");
   ok(appG.includes("官方試題原圖") && appG.includes("非選擇題不計分"), "gzall figure link + open unscored");
+}
+// 有效率學習法：間隔階梯、交錯、信心校準、費曼、全模式排複習
+{
+  const day = 86400000, now = 1000000000000;
+  const base = { subject: "數學", unit: "三角比", q: "x", options: ["a", "b"], answer: 0, explain: "e" };
+  let sch = M.agentReviewSchedule([{ ...base, correct: false, confidence: "sure" }], now);
+  ok(sch[0].due === now + day && sch[0].streak === 0, "ladder wrong +1d streak0");
+  sch = M.agentReviewSchedule([{ ...base, correct: true, confidence: "sure", isReview: true, streak: 0 }], now);
+  ok(sch[0].due === now + 3 * day && sch[0].streak === 1, "ladder review pass +3d streak1");
+  sch = M.agentReviewSchedule([{ ...base, correct: true, confidence: "sure", isReview: true, streak: 1 }], now);
+  ok(sch[0].due === now + 7 * day && sch[0].streak === 2, "ladder review pass +7d streak2");
+  sch = M.agentReviewSchedule([{ ...base, correct: true, confidence: "sure", isReview: true, streak: 2 }], now);
+  ok(sch.length === 0, "ladder graduate after 7d pass");
+  sch = M.agentReviewSchedule([{ ...base, correct: true, confidence: "sure", feynman: false }], now);
+  ok(sch.length === 1 && sch[0].due === now + day && sch[0].kind === "費曼複習", "feynman unconfirmed scheduled +1d");
+  sch = M.agentReviewSchedule([{ ...base, correct: true, confidence: "sure" }], now);
+  ok(sch.length === 0, "sure correct non-review not scheduled");
+  // 交錯：三組各 4 題，結果不應有相鄰同組（組數夠時）
+  let seed2 = 7; const rng2 = () => { seed2 = (seed2 * 1103515245 + 12345) % 2147483648; return seed2 / 2147483648; };
+  const items = [];
+  for (const g of ["A", "B", "C"]) for (let i = 0; i < 4; i++) items.push({ g, i });
+  const mixed = M.interleaveQueue(items, (x) => x.g, rng2);
+  ok(mixed.length === 12 && new Set(mixed.map(x => x.g + x.i)).size === 12, "interleave keeps all");
+  ok(mixed.every((x, i) => i === 0 || x.g !== mixed[i - 1].g), "interleave no adjacent same group");
+  // 信心校準
+  const recs2 = [
+    { unit: "u", correct: true, confidence: "guess" },
+    { unit: "u", correct: false, confidence: "guess" },
+    { unit: "u", correct: false, confidence: "sure" },
+    { unit: "u", correct: true, confidence: "sure", feynman: false },
+  ];
+  const sum2 = M.agentMissionSummary(recs2);
+  ok(sum2.guessed === 2 && sum2.guessRate === 50 && sum2.guessPct === 50, "calibration guess rate/pct");
+  ok(sum2.overconfident === 1 && sum2.surePct === 50, "calibration overconfident");
+  ok(sum2.feynmanPending === 1, "calibration feynman pending");
+  const htmlL = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  const appL = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  ok(htmlL.includes("有效率練法") && htmlL.includes("主動回想") && htmlL.includes("間隔重複") &&
+     htmlL.includes("交錯練習") && htmlL.includes("費曼輸出") && htmlL.includes("不保證提分"),
+    "learning methods home copy, no guarantee claim");
+  ok(htmlL.includes('id="agent-feynman"') && htmlL.includes('id="gzall-feynman"') &&
+     htmlL.includes("我能講出為什麼"), "feynman UI agent+gzall");
+  ok(appL.includes("xuece-king-feynman") && appL.includes("wireFeynman"), "feynman local storage wired");
+  ok((appL.match(/scheduleWrongReview\(/g) || []).length >= 4, "all modes schedule wrong review");
+  ok(appL.includes("interleaveQueue(pool.slice(0, 20)") && appL.includes("weakFirst"), "solo interleave + weak weighting");
+  ok(appL.includes("信心校準") && appL.includes("過度自信"), "calibration summary copy");
 }
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

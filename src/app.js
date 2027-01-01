@@ -373,6 +373,9 @@ function agentMissionSummary(records) {
   const total = records.length;
   const right = records.filter((r) => r.correct).length;
   const guessedRight = records.filter((r) => r.correct && r.confidence === "guess");
+  const guessed = records.filter((r) => r.confidence === "guess");
+  const overconfident = records.filter((r) => !r.correct && r.confidence === "sure");
+  const sure = records.filter((r) => r.confidence === "sure");
   const byUnit = {};
   for (const r of records) {
     const u = r.unit || "綜合";
@@ -385,16 +388,52 @@ function agentMissionSummary(records) {
   const kinds = {};
   for (const r of records) { const k = agentClassifyError(r); kinds[k] = (kinds[k] || 0) + 1; }
   return { total, right, pct: total ? Math.round(right / total * 100) : 0,
-    guessedRight: guessedRight.length, weakestUnit: weakest ? weakest.unit : null,
+    guessedRight: guessedRight.length, guessed: guessed.length,
+    guessRate: total ? Math.round(guessed.length / total * 100) : 0,
+    overconfident: overconfident.length,
+    surePct: sure.length ? Math.round(sure.filter((r) => r.correct).length / sure.length * 100) : null,
+    guessPct: guessed.length ? Math.round(guessedRight.length / guessed.length * 100) : null,
+    feynmanPending: records.filter((r) => r.feynman === false).length,
+    weakestUnit: weakest ? weakest.unit : null,
     weakest, kinds,
     nextMission: weakest ? "下一任務：主攻「" + weakest.unit + "」，先看講解再做同單元 10 題。"
       : "下一任務：換一科或提高難度，維持手感。" };
 }
+// 間隔重複階梯：答錯 1 天後→複習答對（確定）3 天後→再答對 7 天後→畢業不再排。
+// 猜對直接進 3 天階；費曼沒確認（講不出為什麼）隔天再測。
 function agentReviewSchedule(records, nowMs) {
   const day = 86400000, out = [];
   for (const r of records) {
-    if (!r.correct) out.push({ ...r, kind: "錯題複習", due: nowMs + day });
-    else if (r.confidence === "guess") out.push({ ...r, kind: "猜對複習", due: nowMs + 3 * day });
+    if (!r.correct) out.push({ ...r, kind: "錯題複習", streak: 0, due: nowMs + day });
+    else if (r.confidence === "guess") out.push({ ...r, kind: "猜對複習", streak: 1, due: nowMs + 3 * day });
+    else if (r.feynman === false) out.push({ ...r, kind: "費曼複習", streak: 0, due: nowMs + day });
+    else if (r.isReview) {
+      const streak = (r.streak || 0) + 1;
+      if (streak === 1) out.push({ ...r, kind: "間隔複習", streak, due: nowMs + 3 * day });
+      else if (streak === 2) out.push({ ...r, kind: "間隔複習", streak, due: nowMs + 7 * day });
+      // streak>=3 畢業：連續複習答對三次，不再排
+    }
+  }
+  return out;
+}
+// 交錯練習：依 key（科目/單元/分類）輪流出題，避免整段同一類；同組內順序洗牌。
+function interleaveQueue(items, keyFn, rng) {
+  const rand = rng || Math.random;
+  const groups = {};
+  for (const it of items) { const k = keyFn(it); (groups[k] = groups[k] || []).push(it); }
+  for (const k of Object.keys(groups)) {
+    const a = groups[k];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  }
+  const out = [];
+  let keys = Object.keys(groups);
+  while (out.length < items.length) {
+    keys = keys.filter((k) => groups[k].length);
+    // 先出剩最多的組，但避開上一題同組（還有其他組時）
+    keys.sort((a, b) => groups[b].length - groups[a].length);
+    let pick = keys[0];
+    if (out.length && keyFn(out[out.length - 1]) === pick && keys.length > 1) pick = keys[1];
+    out.push(groups[pick].shift());
   }
   return out;
 }
@@ -448,10 +487,10 @@ function buildChineseIntegratedQueue(opts) {
       queue.push({ source: src, data: q });
     }
   }
-  return shuf(queue);
+  return interleaveQueue(queue, (x) => x.source + ":" + (x.data.cat || x.data.year || ""), rng);
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, mergeWrongBook, loadWithRetry, generateInfiniteQuestion, agentClassifyError, agentMissionSummary, agentReviewSchedule, agentDueReviews, buildChineseIntegratedQueue };
+  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, mergeWrongBook, loadWithRetry, generateInfiniteQuestion, agentClassifyError, agentMissionSummary, agentReviewSchedule, agentDueReviews, buildChineseIntegratedQueue, interleaveQueue };
 }
 
 // ---------- 瀏覽器 UI ----------
@@ -829,10 +868,13 @@ function buildPool() {
   const pool = selectedSubject === "全部"
     ? SUBJECTS.flatMap((s) => QBANK[s] || [])
     : (QBANK[selectedSubject] || []).slice();
+  const weakCounts = weakUnitCounts();
+  const weakFirst = (arr) => shuffle(arr).sort((a, b) =>
+    (weakCounts[b.subject + "/" + b.unit] || 0) - (weakCounts[a.subject + "/" + a.unit] || 0));
   const unseenFirst = (arr) => {
     const unseen = arr.filter((q) => !SEEN[q.subject].seen.includes(q.id));
     const seen = arr.filter((q) => SEEN[q.subject].seen.includes(q.id));
-    return [...shuffle(unseen), ...shuffle(seen)];
+    return [...weakFirst(unseen), ...weakFirst(seen)];
   };
   if (selectedMode === "sprint") {
     // 考前衝刺：高頻 basic/core 優先，同級內未練過的先出
@@ -861,6 +903,8 @@ async function startGame() {
   let pool = buildPool();
   if (selectedMode === "classic") pool = pool.slice(0, 10);
   if (selectedMode === "sprint") pool = pool.slice(0, 20);
+  // 交錯練習：混科目/單元輪流出，不要整段同一類
+  pool = interleaveQueue(pool.slice(0, 20), (q) => q.subject + "/" + q.unit).concat(pool.slice(20));
   game = {
     pool, index: 0, score: 0, correct: 0, answered: 0,
     streak: 0, bestStreak: 0, wrong: [], bySubject: {},
@@ -945,6 +989,7 @@ function answer(picked) {
     game.wrong.push({ q, pickedText: picked >= 0 ? game.currentOrder[picked].text : "（逾時未答）" });
     addWrong({ type: "bank", subject: q.subject, unit: q.unit, q: q.q,
       options: q.options, answer: q.answer, explain: q.explain, ts: Date.now() });
+    scheduleWrongReview({ subject: q.subject, unit: q.unit, q: q.q, options: q.options, answer: q.answer, explain: q.explain });
     fb.className = "feedback bad";
     fb.textContent = (picked < 0 ? "時間到！" : "答錯了。") +
       "正確答案：" + q.options[q.answer] + "。" + q.explain;
@@ -1442,6 +1487,9 @@ function gradePastQuestion() {
   if (correct === false) {
     addWrong({ type: "past", id: q.id, year: q.year, subject: q.paperSubject, no: q.no,
       q: q.stem.slice(0, 200), answerText: q.answerText, explain: q.explain || "", ts: Date.now() });
+    if (q.type === "single" || q.type === "multi")
+      scheduleWrongReview({ subject: q.subject || "國文", unit: "歷屆" + q.year, q: q.stem,
+        options: q.options, answer: q.type === "multi" ? (q.answer || []) : (q.answer || [])[0], explain: q.explain || "" });
   }
   fb.className = "feedback " + (correct === null ? "" : correct ? "good" : "bad");
   fb.textContent = (correct === null ? (q.type === "open" || q.type === "fill" ? "非選擇／填空題不計分，自己對照官方要點。" : "這題官方公告無答案，所有考生均給分，不計分。")
@@ -1526,7 +1574,7 @@ function startGzQuiz() {
   const pool = gzPool();
   const unseen = shuffle(pool.filter((q) => !seen[q.id]));
   const rest = shuffle(pool.filter((q) => seen[q.id]));
-  gzQuiz = { queue: unseen.concat(rest), index: 0, right: 0, graded: 0, locked: false, infinite: false };
+  gzQuiz = { queue: interleaveQueue(unseen, (q) => q.cat).concat(rest), index: 0, right: 0, graded: 0, locked: false, infinite: false };
   setQuizFocus(["gz-header", "gz-writing-wrap"], true);
   $("gz-quiz").classList.remove("hidden");
   nextGzQuestion();
@@ -1587,8 +1635,11 @@ function gradeGzQuestion(picked) {
     if (Number(b.dataset.idx) === q.answer) b.classList.add("correct");
     else if (Number(b.dataset.idx) === picked) b.classList.add("wrong");
   });
-  if (!correct) addWrong({ type: "bank", subject: "國文專區", unit: q.cat, q: q.q,
-    options: q.options, answer: q.answer, explain: q.explain, ts: Date.now() });
+  if (!correct) {
+    addWrong({ type: "bank", subject: "國文專區", unit: q.cat, q: q.q,
+      options: q.options, answer: q.answer, explain: q.explain, ts: Date.now() });
+    scheduleWrongReview({ subject: "國文", unit: q.cat, q: q.q, options: q.options, answer: q.answer, explain: q.explain });
+  }
   const fb = $("gz-feedback");
   fb.className = "feedback " + (correct ? "good" : "bad");
   fb.textContent = (correct ? "答對了！" : "答錯了，已收進錯題本。") + "正解：" + (Array.isArray(q.answer) ? q.answer.map((i) => q.options[i]).join("、") : q.options[q.answer]) + "。" + (q.explain || "");
@@ -1608,10 +1659,35 @@ function loadAgentReviews() {
   try { return JSON.parse(localStorage.getItem("xuece-king-agent-review") || "[]"); } catch (e) { return []; }
 }
 function saveAgentReviews(list) { localStorage.setItem("xuece-king-agent-review", JSON.stringify(list)); refreshAgentDue(); }
+// 全模式錯題都排間隔複習（單人/專區/歷屆答錯也進排程，不只特工任務）
+function scheduleWrongReview(record) {
+  if (!record || !record.q || !Array.isArray(record.options) || !record.options.length) return;
+  const scheduled = agentReviewSchedule([{ ...record, correct: false, confidence: record.confidence || "sure" }], Date.now());
+  const kept = loadAgentReviews().filter((x) => x.q !== record.q);
+  saveAgentReviews(kept.concat(scheduled));
+}
+// 費曼輸出：用一句話講給自己聽，存在這支手機，不上傳
+function saveFeynmanNote(q, text) {
+  try {
+    const notes = JSON.parse(localStorage.getItem("xuece-king-feynman") || "{}");
+    notes[q] = { text, ts: Date.now() };
+    localStorage.setItem("xuece-king-feynman", JSON.stringify(notes));
+  } catch (e) {}
+}
+function weakUnitCounts() {
+  const counts = {};
+  for (const e of loadWrongBook()) if (e.unit) {
+    const k = (e.subject || "") + "/" + e.unit;
+    counts[k] = (counts[k] || 0) + 1;
+  }
+  return counts;
+}
 function refreshAgentDue() {
   const el = $("agent-due"); if (!el) return;
   const due = agentDueReviews(loadAgentReviews(), Date.now());
-  el.textContent = due.length ? "有 " + due.length + " 題間隔複習到期，點「特工任務」先清掉。" : "目前沒有到期的間隔複習。";
+  const text = due.length ? "有 " + due.length + " 題間隔複習到期，點「特工任務」先清掉。" : "目前沒有到期的間隔複習。";
+  el.textContent = text;
+  const learn = $("learn-due"); if (learn) learn.textContent = text;
 }
 function weakestUnitFor(subject) {
   const counts = {};
@@ -1643,7 +1719,8 @@ async function startAgentMission(reviewOnly) {
   const due = agentDueReviews(loadAgentReviews(), Date.now());
   let queue;
   if (reviewOnly && due.length) {
-    queue = due.slice(0, 10).map((x) => ({ subject: x.subject, unit: x.unit, q: x.q, options: x.options, answer: x.answer, explain: x.explain }));
+    queue = interleaveQueue(due.slice(0, 10), (x) => (x.subject || "") + "/" + (x.unit || ""))
+      .map((x) => ({ subject: x.subject, unit: x.unit, q: x.q, options: x.options, answer: x.answer, explain: x.explain, streak: x.streak || 0, isReview: true }));
   } else {
     $("agent-brief").textContent = "載入" + agentSubject + "題庫中…";
     let bank;
@@ -1671,6 +1748,7 @@ function nextAgentQuestion() {
   $("agent-question").textContent = q.q;
   $("agent-feedback").classList.add("hidden"); $("agent-next").classList.add("hidden");
   $("agent-confidence").classList.add("hidden"); $("agent-errorkind").classList.add("hidden");
+  $("agent-feynman").classList.add("hidden"); $("agent-feynman-input").value = "";
   const box = $("agent-options"); box.innerHTML = "";
   shuffle(q.options.map((text, i) => ({ text, i }))).forEach(({ text, i }) => {
     const b = document.createElement("button");
@@ -1700,7 +1778,8 @@ function gradeAgentQuestion(confidence) {
     ? JSON.stringify([...m.picked].sort((a, b) => a - b)) === JSON.stringify(q.answer.slice().sort((a, b) => a - b))
     : m.picked === q.answer;
   const record = { subject: q.subject, unit: q.unit, q: q.q, options: q.options, answer: q.answer,
-    explain: q.explain, correct, confidence, errorKind: null };
+    explain: q.explain, correct, confidence, errorKind: null, streak: q.streak || 0, isReview: !!q.isReview,
+    feynman: (!correct || confidence === "guess") ? false : null };
   m.records.push(record); m.current = record;
   if (q.id) markSeen(q);
   [...$("agent-options").children].forEach((b) => {
@@ -1716,6 +1795,7 @@ function gradeAgentQuestion(confidence) {
       answer: q.answer, explain: q.explain, ts: Date.now() });
     $("agent-errorkind").classList.remove("hidden");
   }
+  if (!correct || confidence === "guess") $("agent-feynman").classList.remove("hidden");
   const fb = $("agent-feedback");
   fb.className = "feedback " + (correct ? "good" : "bad");
   fb.textContent = "分析研判：" + (correct ? (confidence === "guess" ? "猜對了，這是假會，已排 3 天後再測。" : "答對，真會。")
@@ -1741,7 +1821,10 @@ function finishAgentMission() {
   box.textContent = "復盤簡報：答對 " + s.right + " / " + s.total + "，正確率 " + s.pct + "%。猜對（假會）" +
     s.guessedRight + " 題。最弱單元：" + (s.weakestUnit || "無") + "。錯因分類：" +
     Object.entries(s.kinds).map(([k, v]) => k + " " + v).join("、") + "。" + s.nextMission +
-    " 已排間隔複習 " + scheduled.length + " 題（錯題明天、猜對 3 天後）。";
+    " 信心校準：猜了 " + s.guessed + " 題（" + s.guessRate + "%），猜對率 " + (s.guessPct === null ? "—" : s.guessPct + "%") +
+    "，確定卻答錯（過度自信）" + s.overconfident + " 題" +
+    (s.feynmanPending ? "，費曼沒確認 " + s.feynmanPending + " 題已排複習" : "") +
+    "。已排間隔複習 " + scheduled.length + " 題（1 天→3 天→7 天，連續答對就畢業）。";
   refreshAgentDue();
 }
 
@@ -1834,6 +1917,7 @@ function nextGzAllQuestion() {
   } else fig.classList.add("hidden");
   $("gzall-feedback").classList.add("hidden"); $("gzall-next").classList.add("hidden");
   $("gzall-confidence").classList.add("hidden"); $("gzall-errorkind").classList.add("hidden");
+  $("gzall-feynman").classList.add("hidden"); $("gzall-feynman-input").value = "";
   $("gzall-selfeval").classList.add("hidden"); $("gzall-submit").classList.add("hidden");
   const box = $("gzall-options"); box.innerHTML = "";
   const isMulti = item.source === "past" && q.type === "multi";
@@ -1938,7 +2022,7 @@ function gradeGzAllQuestion(confidence) {
       (explain ? " 講解：" + explain : "");
   } else {
     const record = { subject: "國文", unit, q: qText, options: q.options, answer: answerForRecord,
-      explain, correct, confidence, errorKind: null };
+      explain, correct, confidence, errorKind: null, feynman: (!correct || confidence === "guess") ? false : null };
     m.records.push(record); m.current = record;
     if (!correct) {
       if (item.source === "past")
@@ -1949,6 +2033,7 @@ function gradeGzAllQuestion(confidence) {
           options: q.options, answer: q.answer, explain, ts: Date.now() });
       $("gzall-errorkind").classList.remove("hidden");
     }
+    if (!correct || confidence === "guess") $("gzall-feynman").classList.remove("hidden");
     fb.className = "feedback " + (correct ? "good" : "bad");
     fb.textContent = "分析研判：" + (correct ? (confidence === "guess" ? "猜對了，這是假會，已排 3 天後再測。" : "答對，真會。")
       : "答錯，已進錯題本並排明天再測。") +
@@ -1979,7 +2064,10 @@ function finishGzAll() {
     (m.unscored ? "（另有 " + m.unscored + " 題非選／無答案不計分）" : "") +
     "。猜對（假會）" + s.guessedRight + " 題。最弱分類：" + (s.weakestUnit || "無") + "。錯因分類：" +
     Object.entries(s.kinds).map(([k, v]) => k + " " + v).join("、") + "。" + s.nextMission +
-    " 已排間隔複習 " + scheduled.length + " 題（錯題明天、猜對 3 天後）。" +
+    " 信心校準：猜了 " + s.guessed + " 題（" + s.guessRate + "%），猜對率 " + (s.guessPct === null ? "—" : s.guessPct + "%") +
+    "，確定卻答錯（過度自信）" + s.overconfident + " 題" +
+    (s.feynmanPending ? "，費曼沒確認 " + s.feynmanPending + " 題已排複習" : "") +
+    "。已排間隔複習 " + scheduled.length + " 題（1 天→3 天→7 天，連續答對就畢業）。" +
     scoreSummaryText(s.right, s.total, { year: 115, subject: "國文" });
   refreshAgentDue(); refreshWrongCount();
 }
@@ -2060,6 +2148,20 @@ document.querySelectorAll("[data-gzall-errorkind]").forEach((b) => b.addEventLis
   if (gzAll && gzAll.current) gzAll.current.errorKind = b.dataset.gzallErrorkind;
   $("gzall-errorkind").classList.add("hidden");
 }));
+function wireFeynman(prefix, getMission) {
+  const confirm = (save) => {
+    const m = getMission();
+    if (m && m.current) {
+      m.current.feynman = true;
+      if (save) saveFeynmanNote(m.current.q, $(prefix + "-feynman-input").value.trim());
+    }
+    $(prefix + "-feynman").classList.add("hidden");
+  };
+  $(prefix + "-feynman-save").addEventListener("click", () => confirm(true));
+  $(prefix + "-feynman-ok").addEventListener("click", () => confirm(false));
+}
+wireFeynman("agent", () => agentMission);
+wireFeynman("gzall", () => gzAll);
 $("btn-gz-start").addEventListener("click", startGzQuiz);
 $("btn-gz-infinite").addEventListener("click", startGzInfinite);
 $("btn-gz-home").addEventListener("click", () => { setQuizFocus(["gz-header", "gz-writing-wrap"], false); $("gz-quiz").classList.add("hidden"); show("screen-start"); });

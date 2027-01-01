@@ -88,6 +88,11 @@
       <button id="btn-past" class="big-btn secondary">開始歷屆逐題練習</button>
     </div>
     <div class="solo-box">
+      <h2>有效率練法（已整合進遊戲）</h2>
+      <p class="rules">主動回想：先自己答、標信心，答完才看講解，不先給提示。間隔重複：答錯或猜對的題排 1 天→3 天→7 天後再測，連續答對就畢業，全科都排。交錯練習：混科目、混單元、混來源出題，不整段同一類。信心校準：復盤看猜對率與「確定卻答錯」的過度自信題。費曼輸出：錯題用一句話講出為什麼，講不出就排複習。弱點優先：依錯題本自動加重弱單元。這些是把練法做進流程，不保證提分，重點是每一題都真的想過、錯過的會回來找你。</p>
+      <p id="learn-due" class="rules"></p>
+    </div>
+    <div class="solo-box">
       <h2>錯題本</h2>
       <p id="wrong-count" class="rules"></p>
       <button id="btn-wrong" class="big-btn secondary">打開錯題本複習</button>
@@ -298,6 +303,12 @@
         <button class="chip" data-errorkind="粗心">粗心</button>
         <button class="chip" data-errorkind="猜錯">猜錯</button>
       </div>
+      <div id="agent-feynman" class="hidden">
+        <p class="rules">費曼輸出：用一句話講給自己聽，為什麼答案是這個？（存在這支手機，不上傳；沒確認的會排入複習）</p>
+        <input id="agent-feynman-input" class="name-input wide" maxlength="120" placeholder="一句話講出為什麼…" autocomplete="off">
+        <button id="agent-feynman-save" class="big-btn secondary">存這一句，我能講出為什麼</button>
+        <button id="agent-feynman-ok" class="big-btn secondary">我能講出為什麼（不打字）</button>
+      </div>
       <div id="agent-feedback" class="feedback hidden"></div>
       <button id="agent-next" class="big-btn hidden">下一題</button>
     </div>
@@ -338,6 +349,12 @@
         <button class="chip" data-gzall-errorkind="觀念不懂">觀念不懂</button>
         <button class="chip" data-gzall-errorkind="粗心">粗心</button>
         <button class="chip" data-gzall-errorkind="猜錯">猜錯</button>
+      </div>
+      <div id="gzall-feynman" class="hidden">
+        <p class="rules">費曼輸出：用一句話講給自己聽，為什麼答案是這個？（存在這支手機，不上傳；沒確認的會排入複習）</p>
+        <input id="gzall-feynman-input" class="name-input wide" maxlength="120" placeholder="一句話講出為什麼…" autocomplete="off">
+        <button id="gzall-feynman-save" class="big-btn secondary">存這一句，我能講出為什麼</button>
+        <button id="gzall-feynman-ok" class="big-btn secondary">我能講出為什麼（不打字）</button>
       </div>
       <div id="gzall-feedback" class="feedback hidden"></div>
       <button id="gzall-next" class="big-btn hidden">下一題</button>
