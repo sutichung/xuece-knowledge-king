@@ -448,5 +448,305 @@
   "q": "In the United Kingdom, people drive on the ______ side of the road, which is different from Taiwan.",
   "scope": "必修英文",
   "unit": "生活情境與文化"
+ },
+ {
+  "answer": 0,
+  "diff": "basic",
+  "explain": "關鍵觀念是看前後文意：圖書館安靜、不受打擾，學生可以在此專心讀書，focus on 表示專注於，最符合。depend on 是依靠、insist on 是堅持、belong to 才是屬於，且三者都接不上讀書情境；克漏字先抓情境線索，再檢查固定搭配。",
+  "hf": true,
+  "options": [
+   "focus",
+   "depend",
+   "insist",
+   "belong"
+  ],
+  "q": "The library is a quiet place where students can ______ on their studies without being disturbed.",
+  "scope": "必修英文",
+  "unit": "克漏字與文意選填"
+ },
+ {
+  "answer": 1,
+  "diff": "core",
+  "explain": "關鍵觀念是 although 表轉折：說明明明很清楚，Tom 卻因沒仔細讀而犯錯，前後形成對比，所以填 clear。若填 confusing，犯錯就理所當然，不需 although；expensive 與 ancient 與犯錯原因無關。看到轉折連接詞，先找前後相反的線索。",
+  "hf": true,
+  "options": [
+   "confusing",
+   "clear",
+   "expensive",
+   "ancient"
+  ],
+  "q": "Although the instructions were ______, Tom still made several mistakes because he did not read them carefully.",
+  "scope": "必修英文",
+  "unit": "克漏字與文意選填"
+ },
+ {
+  "answer": 2,
+  "diff": "hard",
+  "explain": "關鍵觀念是 Not only 放句首要倒裝：助動詞 did 移到主詞 she 前面，後面動詞用原形 pass，所以是 did she pass。she passed 沒有倒裝，she did pass 語序錯誤，passed she 更不合文法；記住否定副詞開頭，助動詞先行。",
+  "hf": true,
+  "options": [
+   "she passed",
+   "she did pass",
+   "did she pass",
+   "passed she"
+  ],
+  "q": "Not only ______ the test, but she also got the highest score in the class.",
+  "scope": "必修英文",
+  "unit": "克漏字與文意選填"
+ },
+ {
+  "answer": 3,
+  "diff": "basic",
+  "explain": "關鍵觀念是主題句要統攝全段：後文談傳粉、植物結實、農民依賴，代名詞 They 指蜜蜂，所以開頭應點明蜜蜂在自然界的重要角色。農民辛苦、怕昆蟲、水果健康都只沾到局部，無法涵蓋全段；篇章題先找代名詞指誰，再定主題。",
+  "hf": true,
+  "options": [
+   "Farmers work very hard in summer.",
+   "Many people are afraid of insects.",
+   "Fruit is good for our health.",
+   "Bees play an important role in nature."
+  ],
+  "q": "______ They carry pollen from flower to flower. Without them, many plants could not produce seeds or fruit. Farmers therefore depend on them more than most people realize. Which sentence best begins the paragraph?",
+  "scope": "必修英文",
+  "unit": "篇章結構"
+ },
+ {
+  "answer": 0,
+  "diff": "core",
+  "explain": "關鍵觀念是段落只能圍繞一個主題：全段都在談校園菜園，澆水、除草、看土壤、合作與收穫都相關；籃球隊獲勝與菜園完全無關，是多餘句。篇章結構題先定主題，再逐句檢查是否偏離，偏離最遠的就是答案。",
+  "hf": true,
+  "options": [
+   "The basketball team won the game yesterday.",
+   "They also learn to work together in small groups.",
+   "Some students pull out weeds after class.",
+   "The teacher shows them how to check the soil."
+  ],
+  "q": "Our school garden gives students a chance to grow vegetables. They water the plants every morning and record how fast they grow. ______ At harvest time, the class cooks a meal with what they have grown. Which sentence does NOT belong in the paragraph?",
+  "scope": "必修英文",
+  "unit": "篇章結構"
+ },
+ {
+  "answer": 1,
+  "diff": "basic",
+  "explain": "關鍵觀念是代名詞要回前句找指涉對象：能開門、關門的是博物館，所以 It 指 the museum。morning 與 afternoon 是時間，不能開關；visitors 是複數，也與單數 It 不合。閱讀時遇到代名詞，先往前找最近且文法相符的名詞。",
+  "hf": false,
+  "options": [
+   "the morning",
+   "the museum",
+   "the afternoon",
+   "the visitors"
+  ],
+  "q": "The museum opens at nine in the morning. It closes at five in the afternoon, so visitors should plan their time well. In the second sentence, \"It\" refers to ______.",
+  "scope": "必修英文",
+  "unit": "篇章結構"
+ },
+ {
+  "answer": 2,
+  "diff": "basic",
+  "explain": "關鍵觀念是細節題回原文核對：志工撿垃圾、種花、清理步道，合起來就是清潔並照顧公園。賣花、野餐、建造新步道都沒寫；野餐的是後來來玩的家庭，不是志工的工作。閱讀細節題不要用常識補，原文沒寫的選項先刪。",
+  "hf": true,
+  "options": [
+   "They sell flowers at the park.",
+   "They have picnics with their families.",
+   "They clean and take care of the park.",
+   "They build new paths for visitors."
+  ],
+  "q": "【Passage】Every Saturday morning, volunteers meet at Riverside Park. They pick up trash, plant flowers, and clean the paths. The park used to be dirty, but now families enjoy picnics there on weekends. What do the volunteers do on Saturday mornings?",
+  "scope": "必修英文",
+  "unit": "閱讀理解"
+ },
+ {
+  "answer": 3,
+  "diff": "core",
+  "explain": "關鍵觀念是推論要符合作者態度：文章指出評論可能被買通或用來攻擊對手，建議多看幾則、找具體細節，所以應謹慎判斷而非只信一則。全部由賣家寫、永不網購、正面必誠實都過度推論；推論題選最保守、最貼近原文的選項。",
+  "hf": true,
+  "options": [
+   "All online reviews are written by sellers.",
+   "Shoppers should never buy products online.",
+   "Positive reviews are always more honest than negative ones.",
+   "Readers should judge reviews carefully rather than trust one alone."
+  ],
+  "q": "【Passage】Online reviews can help shoppers choose products, but not every review is honest. Some sellers pay people to write positive reviews, while others post negative reviews about their competitors. Smart shoppers therefore read many reviews and look for specific details instead of trusting a single opinion. What can we infer from the passage?",
+  "scope": "必修英文",
+  "unit": "閱讀理解"
+ },
+ {
+  "answer": 0,
+  "diff": "hard",
+  "explain": "關鍵觀念是主旨要涵蓋論證方向：文章先說青少年生理時鐘偏晚，再引研究指出太早上學導致睡眠不足、專注力差與事故增加，最後主張課表應配合生理，所以主旨是學校應考慮延後上學。靠意志早睡、怪駕駛粗心、清晨更專注都與文意相反或只是局部。",
+  "hf": true,
+  "options": [
+   "Schools should consider later start times to match teenagers' sleep patterns.",
+   "Teenagers should go to bed earlier by willpower alone.",
+   "Car accidents are mainly caused by young drivers' carelessness.",
+   "Students concentrate better when they wake up at dawn."
+  ],
+  "q": "【Passage】Teenagers' body clocks often shift later, making it hard for them to fall asleep early and wake up at dawn. Studies link very early school start times with shorter sleep, poorer concentration, and more car accidents among young drivers. Supporters of later start times argue that the schedule should fit students' biology, not fight it. What is the author's main point?",
+  "scope": "必修英文",
+  "unit": "閱讀理解"
+ },
+ {
+  "answer": 1,
+  "diff": "basic",
+  "explain": "關鍵觀念是多音節形容詞比較級用 more：interesting 是長形容詞，比較級是 more interesting，後面接 than。interesting than 少了比較級，most 是最高級不能接 than，interestinger 不是正確形式；短形容詞加 -er，長形容詞加 more。",
+  "hf": true,
+  "options": [
+   "This book is interesting than that one.",
+   "This book is more interesting than that one.",
+   "This book is most interesting than that one.",
+   "This book is interestinger than that one."
+  ],
+  "q": "選出正確翻譯：「這本書比那本書有趣。」",
+  "scope": "必修英文",
+  "unit": "翻譯與句型"
+ },
+ {
+  "answer": 2,
+  "diff": "core",
+  "explain": "關鍵觀念是 It takes 人 時間 to V：花某人多少時間做某事，固定句型是 It took me two hours to finish。spend 的主詞是人且後接 V-ing 或 on，不能說 It spent me 或 spent to finish；for me 後也要接 to finish，不能接 finishing。",
+  "hf": true,
+  "options": [
+   "It spent me two hours to finish my homework.",
+   "I spent two hours to finish my homework.",
+   "It took me two hours to finish my homework.",
+   "It took two hours for me finishing my homework."
+  ],
+  "q": "選出正確翻譯：「我花了兩小時完成作業。」",
+  "scope": "必修英文",
+  "unit": "翻譯與句型"
+ },
+ {
+  "answer": 3,
+  "diff": "basic",
+  "explain": "關鍵觀念是否定祈使句用 Don't 加原形動詞：請不要做某事是 Please don't talk，loudly 修飾 talk，in the library 表地點。not talk、no talk 都不合句型，don't 後也不能接 talking；記住祈使句否定就是 Don't 加動詞原形。",
+  "hf": true,
+  "options": [
+   "Please not talk loudly in the library.",
+   "Please don't talking loudly in the library.",
+   "Please no talk loudly in the library.",
+   "Please don't talk loudly in the library."
+  ],
+  "q": "選出正確翻譯：「請不要在圖書館裡大聲說話。」",
+  "scope": "必修英文",
+  "unit": "翻譯與句型"
+ },
+ {
+  "answer": 0,
+  "diff": "basic",
+  "explain": "關鍵觀念是情境回應要配合請求：櫃檯人員禮貌地要看護照，旅客應遞上並說 Sure, here it is。I am passport 文法與意思都錯，不喜歡旅行答非所問，稱讚護照也不是對請求的回應；生活情境題先判斷對方在要求什麼，再選自然回覆。",
+  "hf": true,
+  "options": [
+   "Sure, here it is.",
+   "Yes, I am passport.",
+   "No, I don't like traveling.",
+   "It is a nice passport, thank you."
+  ],
+  "q": "Clerk: May I see your passport, please? Traveler: ______",
+  "scope": "必修英文",
+  "unit": "生活情境與文化"
+ },
+ {
+  "answer": 1,
+  "diff": "core",
+  "explain": "關鍵觀念是節日名稱就是線索：Thanksgiving 由 thanks 加 giving 組成，家人聚餐並感謝所擁有的一切，火雞是常見菜色。交換聖誕禮物是 Christmas，煙火是獨立紀念日，變裝要糖是萬聖節；文化題把節日與活動一一對應即可。",
+  "hf": false,
+  "options": [
+   "exchange Christmas gifts",
+   "give thanks for what they have",
+   "watch fireworks for Independence Day",
+   "wear costumes and ask for candy"
+  ],
+  "q": "In the United States, Thanksgiving is a holiday when families often gather to ______ and share a big meal, often including turkey.",
+  "scope": "必修英文",
+  "unit": "生活情境與文化"
+ },
+ {
+  "answer": 2,
+  "diff": "basic",
+  "explain": "關鍵觀念是後半句給定義線索：她總是幫助有困難的同學，表示她樂於付出時間，generous 意為慷慨大方。nervous 是緊張、greedy 是貪心、jealous 是嫉妒，都與助人行為相反；字彙題先看空格後的行為，再選意思相符的形容詞。",
+  "hf": true,
+  "options": [
+   "nervous",
+   "greedy",
+   "generous",
+   "jealous"
+  ],
+  "q": "She is ______ with her time and always helps classmates who have trouble with their homework.",
+  "scope": "必修英文",
+  "unit": "字彙"
+ },
+ {
+  "answer": 3,
+  "diff": "core",
+  "explain": "關鍵觀念是分號後補充理由：沒有運動身體會變弱，表示運動對健康不可或缺，essential 意為必要的、至關重要的。temporary 是暫時的、ordinary 是普通的、expensive 是昂貴的，都接不上後面的後果；看到 without it 的負面結果，先想 essential。",
+  "hf": true,
+  "options": [
+   "temporary",
+   "ordinary",
+   "expensive",
+   "essential"
+  ],
+  "q": "Regular exercise is ______ for good health; without it, our bodies become weak over time.",
+  "scope": "必修英文",
+  "unit": "字彙"
+ },
+ {
+  "answer": 0,
+  "diff": "basic",
+  "explain": "關鍵觀念是時間副詞決定時態：Yesterday 表示過去，動詞要用過去式 watched，後面的 enjoyed 也是過去式，前後一致。watch 是現在式、watches 是第三人稱單數、will watch 是未來式，都與昨天矛盾；做時態題先圈時間詞，再選動詞形式。",
+  "hf": true,
+  "options": [
+   "watched",
+   "watch",
+   "watches",
+   "will watch"
+  ],
+  "q": "Yesterday, we ______ a movie at home and enjoyed it very much.",
+  "scope": "必修英文",
+  "unit": "時態與動詞"
+ },
+ {
+  "answer": 1,
+  "diff": "core",
+  "explain": "關鍵觀念是固定搭配 be good at：擅長某事用 be good at 加名詞或 V-ing，所以是 good at solving。good in、good for、good with 都不是表示擅長的搭配；介系詞題多半考固定片語，背的時候要連同前面的形容詞一起記。",
+  "hf": true,
+  "options": [
+   "in",
+   "at",
+   "for",
+   "with"
+  ],
+  "q": "She is good ______ solving math problems and often helps her friends with their homework.",
+  "scope": "必修英文",
+  "unit": "介系詞與片語"
+ },
+ {
+  "answer": 2,
+  "diff": "hard",
+  "explain": "關鍵觀念是先行詞決定關係詞：reason 後面接原因子句，固定用 why，表示他遲到的原因；where 接地點、what 本身含先行詞不能接在 reason 後，which 也不能引導原因。記住 the reason why 是高頻搭配，看到 reason 先想 why。",
+  "hf": false,
+  "options": [
+   "which",
+   "where",
+   "why",
+   "what"
+  ],
+  "q": "The reason ______ he was late was that his train broke down on the way.",
+  "scope": "必修英文",
+  "unit": "子句與關係詞"
+ },
+ {
+  "answer": 3,
+  "diff": "basic",
+  "explain": "關鍵觀念是 one of the 加最高級加複數名詞：表示最……之一，tall 的最高級是 tallest，所以是 one of the tallest buildings。tall 是原級、taller 是比較級，most tall 不是正確形式；看到 one of the，立刻想最高級。",
+  "hf": true,
+  "options": [
+   "tall",
+   "taller",
+   "most tall",
+   "tallest"
+  ],
+  "q": "Taipei 101 is one of the ______ buildings in Taiwan.",
+  "scope": "必修英文",
+  "unit": "比較與修飾語"
  }
 ]

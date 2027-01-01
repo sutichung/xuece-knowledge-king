@@ -94,8 +94,14 @@
       <button id="btn-start" class="big-btn secondary">開始單人練習</button>
     </div>
     <div class="solo-box">
+      <h2>特工任務</h2>
+      <p class="rules">任務式練法：先看任務簡報選科目與弱點，答題時標信心（確定／猜的），看講解歸類錯因，最後復盤找最弱單元；錯題明天、猜對題 3 天後自動排間隔複習。不限時間。</p>
+      <p id="agent-due" class="rules"></p>
+      <button id="btn-agent" class="big-btn secondary">接受特工任務</button>
+    </div>
+    <div class="solo-box">
       <h2>國文專區</h2>
-      <p class="rules">依課堂篇目與學測分類整理的國文特訓 320 題題庫＋無限模式（詞庫程序生成，題目無限、不重複）：形音義、成語、文言詞義、古文15、國學常識、諸子百家、修辭文法、文學流派、現代文學、韻文詩詞、應用文、閱讀推論，不限時間、逐題作答馬上判對錯、每題都有解析；另有國寫知性／情意題目與寫作指引。練過的不重複出，答錯自動進錯題本。</p>
+      <p class="rules">依課堂篇目與學測分類整理的國文特訓 380 題題庫＋無限模式（詞庫程序生成，題目無限、不重複）：形音義、成語、文言詞義、古文15、國學常識、諸子百家、修辭文法、文學流派、現代文學、韻文詩詞、應用文、閱讀推論，不限時間、逐題作答馬上判對錯、每題都有解析；另有國寫知性／情意題目與寫作指引。練過的不重複出，答錯自動進錯題本。</p>
       <button id="btn-gz" class="big-btn secondary">進入國文專區</button>
     </div>
     <div class="solo-box">
@@ -233,7 +239,7 @@
     <p class="rules">選「全部」所有分類混在一起隨機出（形音義、古文、成語、閱讀交錯）；選單一分類就只練那一類。</p>
     <div class="chips" id="gz-chips"></div>
     <p id="gz-progress" class="rules"></p>
-    <button id="btn-gz-start" class="big-btn duel-btn">開始練習（320 題題庫）</button>
+    <button id="btn-gz-start" class="big-btn duel-btn">開始練習（380 題題庫）</button>
     <button id="btn-gz-infinite" class="big-btn duel-btn">無限模式（題目無限生成、每題有解析）</button>
     <p class="rules">無限模式用詞庫即時生成形音義、成語、文言詞義、作者作品題，選項隨機、答案由詞庫保證，生成紀錄避免短期重複；不限時間，答錯進錯題本（帶解析）。</p>
     <div id="gz-quiz" class="hidden">
@@ -292,6 +298,37 @@
     <button id="btn-wrong-clear" class="big-btn secondary">清空錯題本</button>
     <button id="btn-wrong-home" class="big-btn secondary">回主畫面</button>
   </section>
+  <!-- 特工任務 -->
+  <section id="screen-agent" class="screen hidden">
+    <h1>特工任務</h1>
+    <p class="subtitle">任務簡報→蒐集情報（先測標信心）→分析研判（看講解歸類錯因）→復盤簡報→間隔複習。任務式練法，不限時間。</p>
+    <div class="chips" id="agent-chips"></div>
+    <p id="agent-brief" class="rules"></p>
+    <button id="btn-agent-start" class="big-btn duel-btn">開始任務（10 題）</button>
+    <button id="btn-agent-review" class="big-btn secondary">先做到期複習</button>
+    <div id="agent-quiz" class="hidden">
+      <div class="quiz-top"><span id="agent-count"></span></div>
+      <div id="agent-cat" class="subject-tag"></div>
+      <div id="agent-question" class="question"></div>
+      <div id="agent-options" class="options"></div>
+      <div id="agent-confidence" class="hidden">
+        <p class="rules">這題你的信心？</p>
+        <button id="agent-conf-sure" class="big-btn secondary">確定</button>
+        <button id="agent-conf-guess" class="big-btn secondary">猜的</button>
+      </div>
+      <div id="agent-errorkind" class="hidden">
+        <p class="rules">這題錯在哪？點一個歸類：</p>
+        <button class="chip" data-errorkind="觀念不懂">觀念不懂</button>
+        <button class="chip" data-errorkind="粗心">粗心</button>
+        <button class="chip" data-errorkind="猜錯">猜錯</button>
+      </div>
+      <div id="agent-feedback" class="feedback hidden"></div>
+      <button id="agent-next" class="big-btn hidden">下一題</button>
+    </div>
+    <div id="agent-result" class="feedback good hidden"></div>
+    <button id="btn-agent-home" class="big-btn secondary">回主畫面</button>
+  </section>
+
 </main>
 <script src="app.js"></script>
 </body>

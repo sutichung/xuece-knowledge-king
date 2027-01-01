@@ -12,8 +12,8 @@ let pass = 0, fail = 0;
 const ok = (cond, name) => { cond ? pass++ : (fail++, console.error("FAIL:", name)); };
 
 // 題庫檢查
-ok(QUESTIONS.length === 281, "281 questions, got " + QUESTIONS.length);
-for (const [s, n] of [["國文", 46], ["英文", 46], ["數學", 61], ["社會", 61], ["自然", 67]])
+ok(QUESTIONS.length === 381, "381 questions, got " + QUESTIONS.length);
+for (const [s, n] of [["國文", 66], ["英文", 66], ["數學", 81], ["社會", 81], ["自然", 87]])
   ok(QUESTIONS.filter(q => q.subject === s).length === n, s + " " + n);
 ok(QUESTIONS.every(q => q.options.length === 4 && new Set(q.options).size === 4 &&
   q.answer >= 0 && q.answer < 4 && q.explain && q.scope && q.unit &&
@@ -181,7 +181,7 @@ function fakeClock() {
 // 國文無限模式：詞庫量、每組有解釋、生成答案正確、解析不空白、不重複
 {
   const lex = JSON.parse(fs.readFileSync(new URL("./src/gz-infinite.json", import.meta.url), "utf8"));
-  ok(lex.reading.length >= 100 && lex.idiom.length >= 100 && lex.classical.length >= 80 && lex.author.length >= 60,
+  ok(lex.reading.length >= 140 && lex.idiom.length >= 179 && lex.classical.length >= 145 && lex.author.length >= 136,
     "infinite lexicon sizes " + [lex.reading.length, lex.idiom.length, lex.classical.length, lex.author.length].join("/"));
   ok(["reading", "idiom", "classical", "author"].every(k => lex[k].every(e => e.explain && Object.values(e).every(Boolean))),
     "every lexicon entry has explain");
@@ -329,7 +329,7 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(html.includes("歷屆逐題練習（108–115）") && html.includes("國文專區"), "home blocks renamed + gz");
   ok(fs.existsSync(new URL("./pastpapers.js", import.meta.url)), "pastpapers.js data retained");
   const gz = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8"));
-  ok(gz.questions.length >= 300, "gz questions >=300, got " + gz.questions.length);
+  ok(gz.questions.length >= 380, "gz questions >=380, got " + gz.questions.length);
   const cats = {};
   for (const q of gz.questions) cats[q[0]] = (cats[q[0]] || 0) + 1;
   for (const c of ["形音義","成語","文言詞義","古文15","國學常識","諸子百家","修辭文法","文學流派","現代文學","韻文詩詞","應用文","閱讀推論"])
@@ -375,11 +375,11 @@ console.log(`pass=${pass} fail=${fail}`);
      app.includes("pq.entry.year") && app.includes('year: 115, subject: "國文"'),
     "score by year standards wired");
 }
-// 全科完整講解覆蓋：題庫281+國文專區320+歷屆1944+無限500，explain 非空且長度達標
+// 全科完整講解覆蓋：題庫381+國文專區380+歷屆1944+無限600，explain 非空且長度達標
 {
-  ok(QUESTIONS.every(q => q.explain && q.explain.length >= 55), "bank 281 explain >=55");
+  ok(QUESTIONS.every(q => q.explain && q.explain.length >= 55), "bank 381 explain >=55");
   const gzQ = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8")).questions;
-  ok(gzQ.length === 320 && gzQ.every(a => a[4] && a[4].length >= 55), "gz 320 explain >=55");
+  ok(gzQ.length === 380 && gzQ.every(a => a[4] && a[4].length >= 55), "gz 380 explain >=55");
   let pastN = 0, pastOk = 0;
   for (const slug of ["chinese", "english", "math", "social", "science"])
     for (const q of JSON.parse(fs.readFileSync(new URL(`./src/past/${slug}.json`, import.meta.url), "utf8"))) {
@@ -388,10 +388,36 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(pastN === 1944 && pastOk === 1944, "past explain 1944/1944, got " + pastOk + "/" + pastN);
   const lex = JSON.parse(fs.readFileSync(new URL("./src/gz-infinite.json", import.meta.url), "utf8"));
   ok(["reading", "idiom", "classical", "author"].every(k => lex[k].every(e => e.explain && e.explain.length >= 38)),
-    "infinite 500 explain >=38");
+    "infinite 600 explain >=38");
   const appSrc = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
   ok(appSrc.includes("講解：\" + q.explain") && appSrc.includes("explain: q.explain"),
     "past feedback + wrongbook show explain");
+}
+// 特工任務：信心分類、復盤摘要、間隔複習排程與到期
+{
+  const recs = [
+    { subject: "數學", unit: "指數與對數", q: "a", correct: true, confidence: "sure" },
+    { subject: "數學", unit: "指數與對數", q: "b", correct: true, confidence: "guess" },
+    { subject: "數學", unit: "三角比", q: "c", correct: false, confidence: "sure", errorKind: "粗心" },
+    { subject: "數學", unit: "三角比", q: "d", correct: false, confidence: "guess" },
+  ];
+  const sum = M.agentMissionSummary(recs);
+  ok(sum.total === 4 && sum.right === 2 && sum.pct === 50, "agent summary pct");
+  ok(sum.guessedRight === 1, "agent guessed-right counted");
+  ok(sum.weakestUnit === "三角比", "agent weakest unit");
+  ok(sum.kinds["粗心"] === 1 && sum.kinds["猜錯"] === 1 && sum.kinds["猜對（假會）"] === 1, "agent error kinds");
+  const now = 1000000000000;
+  const sched = M.agentReviewSchedule(recs, now);
+  ok(sched.length === 3, "agent schedule wrong+guessed only");
+  ok(sched.filter(x => x.kind === "錯題複習").every(x => x.due === now + 86400000), "agent wrong due +1d");
+  ok(sched.filter(x => x.kind === "猜對複習").every(x => x.due === now + 3 * 86400000), "agent guessed due +3d");
+  ok(M.agentDueReviews(sched, now + 86400000).length === 2, "agent due after 1d");
+  ok(M.agentDueReviews(sched, now + 3 * 86400000).length === 3, "agent due after 3d");
+  const htmlA = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  const appA = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  ok(htmlA.includes("特工任務") && htmlA.includes("screen-agent") && htmlA.includes("任務簡報"), "agent UI present");
+  ok(appA.includes("xuece-king-agent-review") && appA.includes("復盤簡報"), "agent review storage wired");
+  ok(!/特工學習法.{0,8}(科學|證實|證據)/.test(htmlA + appA), "agent copy makes no science claim");
 }
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);
