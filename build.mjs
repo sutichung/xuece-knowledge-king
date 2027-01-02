@@ -104,8 +104,8 @@ console.log("past total", pastTotal);
 // 國文專區（原創題，懶載入；不進首載）
 const gzData = JSON.parse(fs.readFileSync("src/chinese-zone.json", "utf8"));
 const gzCats = ["形音義", "成語", "文言詞義", "古文15", "國學常識", "諸子百家", "修辭文法", "文學流派", "現代文學", "韻文詩詞", "應用文", "閱讀推論"];
-if (!Array.isArray(gzData.questions) || gzData.questions.length < 380)
-  throw new Error("chinese-zone questions <380");
+if (!Array.isArray(gzData.questions) || gzData.questions.length < 500)
+  throw new Error("chinese-zone questions <500");
 const gzSeen = new Set();
 const gzQuestions = gzData.questions.map((a, i) => {
   const [cat, q, options, answer, explain] = a;

@@ -329,7 +329,7 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(html.includes("國文專區") && !html.includes("國文整合專區"), "single gz entry, no gzall block");
   ok(fs.existsSync(new URL("./pastpapers.js", import.meta.url)), "pastpapers.js data retained");
   const gz = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8"));
-  ok(gz.questions.length >= 380, "gz questions >=380, got " + gz.questions.length);
+  ok(gz.questions.length >= 500, "gz questions >=500, got " + gz.questions.length);
   const cats = {};
   for (const q of gz.questions) cats[q[0]] = (cats[q[0]] || 0) + 1;
   for (const c of ["形音義","成語","文言詞義","古文15","國學常識","諸子百家","修辭文法","文學流派","現代文學","韻文詩詞","應用文","閱讀推論"])
@@ -375,11 +375,11 @@ console.log(`pass=${pass} fail=${fail}`);
      app.includes("pq.entry.year") && app.includes('year: 115, subject: "國文"'),
     "score by year standards wired");
 }
-// 全科完整講解覆蓋：題庫381+國文專區380+歷屆1944+無限600，explain 非空且長度達標
+// 全科完整講解覆蓋：題庫381+國文專區500+歷屆1944+無限600，explain 非空且長度達標
 {
   ok(QUESTIONS.every(q => q.explain && q.explain.length >= 55), "bank 381 explain >=55");
   const gzQ = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8")).questions;
-  ok(gzQ.length === 380 && gzQ.every(a => a[4] && a[4].length >= 55), "gz 380 explain >=55");
+  ok(gzQ.length === 500 && gzQ.every(a => a[4] && a[4].length >= 55), "gz 500 explain >=55");
   let pastN = 0, pastOk = 0;
   for (const slug of ["chinese", "english", "math", "social", "science"])
     for (const q of JSON.parse(fs.readFileSync(new URL(`./src/past/${slug}.json`, import.meta.url), "utf8"))) {
