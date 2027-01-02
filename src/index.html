@@ -208,6 +208,7 @@
     <p class="rules">20 題混出。立刻判分。</p>
     <button id="btn-gzall" class="big-btn duel-btn">開始整合混出（20 題）</button>
     <button id="btn-gz-past" class="big-btn secondary">歷屆國文逐題（108–115 選年份）</button>
+    <button id="btn-guess" class="big-btn duel-btn">分析猜題專區（先練最可能考的）</button>
     <a class="big-btn secondary past-open" href="https://claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-bank" target="_blank" rel="noopener">老師自學站・題庫練習 460 題（新分頁）</a>
     <a class="big-btn secondary past-open" href="https://claude.ai/artifact/CbnLS4cQrxZBxL4PTcQfXg#gz-words" target="_blank" rel="noopener">老師自學站・成語形音義每日一題 443 題（新分頁）</a>
     <h2>我們的原創特訓</h2>
@@ -313,6 +314,25 @@
     </div>
     <div id="agent-result" class="feedback good hidden"></div>
     <button id="btn-agent-home" class="big-btn secondary">回主畫面</button>
+  </section>
+
+  <!-- 分析猜題專區：大字、短句、一個動作 -->
+  <section id="screen-guess" class="screen hidden">
+    <div id="guess-header">
+      <h1 class="guess-title">分析猜題</h1>
+      <p class="guess-sub">先練最可能考的。點主題就開始。</p>
+      <div id="guess-list"></div>
+      <details class="guess-method"><summary>怎麼算的？</summary><div id="guess-method-body"></div></details>
+    </div>
+    <div id="guess-quiz" class="hidden">
+      <div class="quiz-top"><span id="guess-count"></span><span id="guess-score"></span></div>
+      <div id="guess-cat" class="subject-tag"></div>
+      <div id="guess-question" class="question guess-question"></div>
+      <div id="guess-options" class="options guess-options"></div>
+      <div id="guess-feedback" class="feedback hidden"></div>
+      <button id="guess-next" class="big-btn hidden">下一題</button>
+    </div>
+    <button id="btn-guess-home" class="big-btn secondary">回國文專區</button>
   </section>
 
   <!-- 國文專區・整合混出：歷屆國文＋專區原創＋無限生成，套特工任務流程 -->

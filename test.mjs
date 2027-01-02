@@ -618,5 +618,31 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(cssM.includes("#btn-gz,#btn-gz-infinite{font-size:23px") && htmlM.includes("開始練國文") && htmlM.includes("先刷題。老師題點連結。"), "personality: short direct copy, one primary action");
   ok(!cssM.slice(cssM.indexOf("200度近視")).includes("animation"), "myopia theme: no animation added");
 }
+
+// 分析猜題專區：12主題36原創題、正解均分、大字短句、錯題進錯題本、方法與來源標示
+{
+  const g = JSON.parse(fs.readFileSync(new URL("./src/guess-chinese.json", import.meta.url), "utf8"));
+  const htmlG = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  const appG = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  const cssG = fs.readFileSync(new URL("./src/style.css", import.meta.url), "utf8");
+  ok(g.topics.length === 12 && g.topics.every(t => t.questions.length === 3 && ["高","中","低"].includes(t.conf) && t.reason && t.practice),
+    "guess 12 topics x3 with conf/reason/practice");
+  const allQ = g.topics.flatMap(t => t.questions);
+  ok(allQ.length === 36 && new Set(allQ.map(q => q.q)).size === 36 &&
+     allQ.every(q => q.options.length === 4 && new Set(q.options).size === 4 && q.explain.length >= 20),
+    "guess 36 original questions shape");
+  const dist = [0,0,0,0]; allQ.forEach(q => dist[q.answer]++);
+  ok(dist.every(n => n === 9), "guess answer distribution even " + dist.join("/"));
+  ok(g.method.includes("308") && g.method.includes("不保證命中") && g.webNote.includes("分開") &&
+     g.sources.some(([n,u]) => u.includes("ceec.edu.tw")), "guess method/web/sources auditable");
+  ok(htmlG.includes('id="btn-guess"') && htmlG.includes('id="screen-guess"') && htmlG.includes("先練最可能考的"),
+    "guess entry + screen short copy");
+  ok(appG.includes("guess-chinese.js") && appG.includes("addWrong") && appG.includes("分析猜題"),
+    "guess lazy load + wrong book wired");
+  ok(cssG.includes(".guess-question{font-size:29px") && cssG.includes(".guess-options .option{font-size:22px"),
+    "guess big font myopia friendly");
+  const win = {}; new Function("window", fs.readFileSync(new URL("./guess-chinese.js", import.meta.url), "utf8"))(win);
+  ok(win.GUESS.topics.length === 12, "guess-chinese.js lazy data loads");
+}
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

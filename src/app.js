@@ -863,7 +863,7 @@ function shuffle(arr) {
   return a;
 }
 function show(screenId) {
-  ["screen-start", "screen-duel", "screen-duel-result", "screen-quiz", "screen-result", "screen-gz", "screen-past", "screen-pastquiz", "screen-wrong", "screen-agent", "screen-gzall"]
+  ["screen-start", "screen-duel", "screen-duel-result", "screen-quiz", "screen-result", "screen-gz", "screen-past", "screen-pastquiz", "screen-wrong", "screen-agent", "screen-gzall", "screen-guess"]
     .forEach((id) => $(id).classList.toggle("hidden", id !== screenId));
   window.scrollTo(0, 0);
 }
@@ -1892,6 +1892,106 @@ function gradeGzQuestion(picked) {
 }
 
 
+
+// ---------- 分析猜題專區（大字短句，點主題直接練） ----------
+let guessLoaded = false, guessQuiz = null;
+function loadGuessData() {
+  if (guessLoaded && window.GUESS) return Promise.resolve();
+  const base = "guess-chinese.js?v=" + (window.BANK_VERSION || "1");
+  return loadWithRetry((attempt) =>
+    loadScriptOnce(attempt === 0 ? base : base + "&r=" + attempt + "-" + Date.now(), 60000)
+      .then(() => { if (!window.GUESS || !window.GUESS.topics) throw new Error("empty"); }),
+    { retries: 3 }).then(() => { guessLoaded = true; });
+}
+async function openGuess() {
+  show("screen-guess");
+  $("guess-header").classList.remove("hidden");
+  $("guess-quiz").classList.add("hidden");
+  const list = $("guess-list");
+  if (!list.children.length) {
+    list.innerHTML = '<p class="guess-sub">載入中…</p>';
+    try { await loadGuessData(); } catch (e) { list.innerHTML = '<p class="guess-sub">載入失敗。點回國文專區再進來。</p>'; return; }
+    list.innerHTML = "";
+    window.GUESS.topics.forEach((t) => {
+      const b = document.createElement("button");
+      b.className = "guess-card";
+      const r = document.createElement("div"); r.className = "g-rank";
+      r.textContent = "第 " + t.rank + " 名・信心" + t.conf + "・" + t.questions.length + " 題";
+      const ti = document.createElement("div"); ti.className = "g-title"; ti.textContent = t.title;
+      const re = document.createElement("div"); re.className = "g-reason"; re.textContent = t.reason;
+      const pr = document.createElement("div"); pr.className = "g-practice"; pr.textContent = "練法：" + t.practice;
+      b.append(r, ti, re, pr);
+      b.addEventListener("click", () => startGuessTopic(t));
+      list.appendChild(b);
+    });
+    const mb = $("guess-method-body");
+    mb.textContent = "";
+    const p1 = document.createElement("p"); p1.textContent = window.GUESS.method;
+    const p2 = document.createElement("p"); p2.textContent = window.GUESS.webNote;
+    mb.append(p1, p2);
+    window.GUESS.sources.forEach(([name, url]) => {
+      const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = name; const br = document.createElement("br"); mb.append(a, br);
+    });
+  }
+}
+function startGuessTopic(topic) {
+  guessQuiz = { topic, queue: shuffle(topic.questions.slice()), index: 0, right: 0, graded: 0, locked: false };
+  $("guess-header").classList.add("hidden");
+  $("guess-quiz").classList.remove("hidden");
+  nextGuessQuestion();
+}
+function nextGuessQuestion() {
+  const g = guessQuiz;
+  if (!g || g.index >= g.queue.length) {
+    $("guess-count").textContent = "完成";
+    $("guess-question").textContent = "練完了。答對 " + g.right + " / " + g.graded + " 題。";
+    $("guess-options").innerHTML = ""; $("guess-feedback").classList.add("hidden");
+    const next = $("guess-next"); next.textContent = "回猜題清單"; next.classList.remove("hidden");
+    next.onclick = openGuess; return;
+  }
+  const q = g.queue[g.index]; g.locked = false;
+  $("guess-count").textContent = "第 " + (g.index + 1) + " / " + g.queue.length + " 題";
+  $("guess-score").textContent = "答對 " + g.right + " / " + g.graded;
+  $("guess-cat").textContent = "猜題・" + g.topic.title;
+  $("guess-question").textContent = q.q;
+  $("guess-feedback").classList.add("hidden"); $("guess-next").classList.add("hidden");
+  const box = $("guess-options"); box.innerHTML = "";
+  shuffle(q.options.map((text, i) => ({ text, i }))).forEach(({ text, i }) => {
+    const b = document.createElement("button");
+    b.className = "option"; b.textContent = text; b.dataset.idx = i;
+    b.addEventListener("click", () => gradeGuessQuestion(i));
+    box.appendChild(b);
+  });
+  window.scrollTo(0, 0);
+}
+function gradeGuessQuestion(picked) {
+  const g = guessQuiz; if (!g || g.locked) return;
+  g.locked = true;
+  const q = g.queue[g.index];
+  const correct = picked === q.answer;
+  g.graded++; if (correct) g.right++;
+  [...$("guess-options").children].forEach((b) => {
+    b.disabled = true;
+    if (Number(b.dataset.idx) === q.answer) b.classList.add("correct");
+    else if (Number(b.dataset.idx) === picked) b.classList.add("wrong");
+  });
+  if (!correct) {
+    addWrong({ type: "bank", subject: "分析猜題", unit: g.topic.title, q: q.q,
+      options: q.options, answer: q.answer, explain: q.explain, ts: Date.now() });
+    scheduleWrongReview({ subject: "國文", unit: g.topic.title, q: q.q, options: q.options, answer: q.answer, explain: q.explain });
+  }
+  const fb = $("guess-feedback");
+  fb.className = "feedback " + (correct ? "good" : "bad");
+  fb.textContent = (correct ? "對。" : "錯。已進錯題本。") + "正解：" + q.options[q.answer] + "。" + q.explain;
+  fb.classList.remove("hidden");
+  $("guess-score").textContent = "答對 " + g.right + " / " + g.graded;
+  const next = $("guess-next");
+  next.textContent = g.index + 1 >= g.queue.length ? "看結果" : "下一題";
+  next.classList.remove("hidden");
+  next.onclick = () => { g.index++; nextGuessQuestion(); };
+}
+
 // ---------- 特工任務（任務式練法，不限時間） ----------
 let agentSubject = "數學", agentMission = null;
 function loadAgentReviews() {
@@ -2411,6 +2511,8 @@ function wireFeynman(prefix, getMission) {
 }
 wireFeynman("agent", () => agentMission);
 wireFeynman("gzall", () => gzAll);
+$("btn-guess").addEventListener("click", openGuess);
+$("btn-guess-home").addEventListener("click", openGz);
 $("btn-gz-start").addEventListener("click", startGzQuiz);
 $("btn-gz-infinite").addEventListener("click", startGzInfinite);
 $("btn-gz-home").addEventListener("click", () => { setQuizFocus(["gz-header", "gz-writing-wrap"], false); $("gz-quiz").classList.add("hidden"); show("screen-start"); });

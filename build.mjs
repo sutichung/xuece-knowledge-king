@@ -133,6 +133,25 @@ fs.writeFileSync("gz-chinese.js",
 console.log("gz-chinese.js", gzQuestions.length, "題 + 國寫", gzWriting.length, "題 + 無限詞庫",
   gzLex.reading.length + gzLex.idiom.length + gzLex.classical.length + gzLex.author.length, "組");
 
+
+// 分析猜題專區（原創練習，懶載入 guess-chinese.js）
+const guessData = JSON.parse(fs.readFileSync("src/guess-chinese.json", "utf8"));
+if (!Array.isArray(guessData.topics) || guessData.topics.length < 10) throw new Error("guess topics <10");
+const guessSeen = new Set(); let guessQ = 0;
+for (const t of guessData.topics) {
+  if (!t.title || !["高","中","低"].includes(t.conf) || !t.reason || !t.practice || !Array.isArray(t.questions) || t.questions.length < 3)
+    throw new Error("bad guess topic " + t.title);
+  for (const q of t.questions) {
+    if (!q.q || !Array.isArray(q.options) || q.options.length !== 4 || new Set(q.options).size !== 4 ||
+        !(q.answer >= 0 && q.answer < 4) || !q.explain || q.explain.length < 20)
+      throw new Error("bad guess question " + q.q);
+    if (guessSeen.has(q.q)) throw new Error("duplicate guess question " + q.q);
+    guessSeen.add(q.q); guessQ++;
+  }
+}
+fs.writeFileSync("guess-chinese.js", "window.GUESS=" + JSON.stringify(guessData) + ";");
+console.log("guess-chinese.js", guessData.topics.length, "主題", guessQ, "題");
+
 // index.html：只內嵌 css + app（不含題庫）
 const html = fs.readFileSync("src/index.html", "utf8");
 const css = minCSS(fs.readFileSync("src/style.css", "utf8"));
