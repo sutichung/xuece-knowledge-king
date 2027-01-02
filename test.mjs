@@ -178,30 +178,58 @@ function fakeClock() {
   const htmlSrc = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
   ok(htmlSrc.includes("重練全部錯題") && !htmlSrc.includes("最多 20 題"), "wrong review button says all, no 20 cap");
 }
-// 國文無限模式：詞庫量、每組有解釋、生成答案正確、解析不空白、不重複
+// 國文無限刷題：7 萬級題池、連刷 10000 題 key/題幹零重複、正解分布均勻、講解覆蓋、耗盡回 null
 {
   const lex = JSON.parse(fs.readFileSync(new URL("./src/gz-infinite.json", import.meta.url), "utf8"));
   ok(lex.reading.length >= 140 && lex.idiom.length >= 179 && lex.classical.length >= 145 && lex.author.length >= 136,
     "infinite lexicon sizes " + [lex.reading.length, lex.idiom.length, lex.classical.length, lex.author.length].join("/"));
   ok(["reading", "idiom", "classical", "author"].every(k => lex[k].every(e => e.explain && Object.values(e).every(Boolean))),
     "every lexicon entry has explain");
-  let seed = 42; const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-  const recent = [], keys = new Set(); let allOk = true;
-  for (let i = 0; i < 500; i++) {
-    const q = M.generateInfiniteQuestion(lex, recent, rng);
-    if (!q || q.options.length !== 4 || new Set(q.options).size !== 4 || !q.explain || q.answer < 0 || q.answer > 3) allOk = false;
-    if (keys.has(q.key)) allOk = false;
-    keys.add(q.key); recent.push(q.key);
-    // 答案須能在詞庫中找到對應正確值
-    const correct = q.options[q.answer];
-    const inLex = lex.reading.some(e => e.reading === correct) || lex.idiom.some(e => e.meaning === correct || e.idiom === correct) ||
-      lex.classical.some(e => e.meaning === correct || e.word === correct) || lex.author.some(e => e.author === correct || e.work === correct);
-    if (!inLex) allOk = false;
-    if (!q.explain.includes(correct)) allOk = false;
+  const gzBank = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8"))
+    .questions.map((a, i) => ({ id: "gz-" + i, cat: a[0], q: a[1], options: a[2], answer: a[3], explain: a[4] }));
+  const poolSize = M.infinitePoolSize(lex, gzBank);
+  ok(poolSize >= 70000, "infinite pool >=70000, got " + poolSize);
+  // mulberry32：分布比 LCG 均勻，模擬 Math.random
+  let seed = 20270102;
+  const rng = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const seen = new Set(), stems = new Set(), ansDist = [0, 0, 0, 0], cats = new Set();
+  let allOk = true;
+  for (let i = 0; i < 10000; i++) {
+    const q = M.generateInfiniteQuestion(lex, seen, rng, gzBank);
+    if (!q || seen.has(q.key) || stems.has(q.q) || q.options.length !== 4 ||
+        new Set(q.options).size !== 4 || q.answer < 0 || q.answer > 3 ||
+        !q.explain.startsWith("這題在問") || q.explain.length < 55) allOk = false;
+    if (!q) break;
+    seen.add(q.key); stems.add(q.q); ansDist[q.answer]++; cats.add(q.cat);
   }
-  ok(allOk && keys.size === 500, "infinite generator: 500 questions, correct answers, explain present, no repeat keys");
+  ok(allOk && seen.size === 10000 && stems.size === 10000,
+    "infinite generator: 10000 questions, zero repeat keys/stems, explain coverage");
+  ok(ansDist.every(n => n >= 2000 && n <= 3000),
+    "infinite answer distribution uniform " + ansDist.join("/"));
+  ok(cats.has("無限・古文15") && cats.has("無限・國學常識") && cats.has("無限・成語配對") &&
+     cats.has("無限・形音義") && cats.has("無限・文言詞義"),
+    "infinite categories cover 古文15/國學常識/配對/形音義/文言詞義");
+  // 跨場次：seen 傳入舊 key 不重出；小題池刷完回 null（UI 明說重置，不偷偷重出）
+  const tiny = {
+    reading: [0, 1, 2, 3].map(i => ({ word: "詞" + i, char: "字" + i, reading: "ㄅ" + i, explain: "說明" + i + "。" })),
+    idiom: [0, 1, 2, 3].map(i => ({ idiom: "成語" + i, meaning: "意思" + i, explain: "說明" + i + "。" })),
+    classical: [0, 1, 2, 3].map(i => ({ word: "古" + i, meaning: "義" + i, explain: "說明" + i + "。" })),
+    author: [0, 1, 2, 3].map(i => ({ work: "書" + i, author: "人" + i, explain: "說明" + i + "。" })),
+  };
+  const tinySeen = new Set(); let tinyCount = 0, tinyQ;
+  while ((tinyQ = M.generateInfiniteQuestion(tiny, tinySeen, rng, [])) && tinyCount < 500) {
+    if (tinySeen.has(tinyQ.key)) allOk = false;
+    tinySeen.add(tinyQ.key); tinyCount++;
+  }
+  ok(tinyQ === null && tinyCount === M.infinitePoolSize(tiny, []),
+    "infinite pool exhausts to null after " + tinyCount + " (no silent repeat)");
+  const appSrcInf = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  ok(!appSrcInf.includes("slice(-300)") && appSrcInf.includes("重置無限題池") &&
+     appSrcInf.includes("recentSet"), "infinite seen persisted in full + explicit reset UI");
   const htmlSrc2 = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
-  ok(htmlSrc2.includes("btn-gz-infinite") && htmlSrc2.includes("無限模式"), "infinite mode entry in UI");
+  ok(htmlSrc2.includes("btn-gz-infinite") && htmlSrc2.includes("無限刷題") && htmlSrc2.includes("74,075"),
+    "infinite mode entry in UI");
 }
 // 不重複發牌：整科發完零重複、跨場次未練先發、重置避開上一題
 {

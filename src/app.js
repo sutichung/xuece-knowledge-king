@@ -300,67 +300,279 @@ function loadWithRetry(attemptFn, opts) {
   });
   return run();
 }
-// 國文無限模式：詞庫程序生成原創題，答案由詞庫保證，每題必有解析
-function generateInfiniteQuestion(lex, recentKeys, rng) {
-  rng = rng || Math.random;
-  const recent = new Set(recentKeys || []);
-  const pick = (arr) => arr[Math.floor(rng() * arr.length)];
-  const distractors = (pool, correct, getVal) => {
-    const vals = [...new Set(pool.map(getVal).filter((v) => v && v !== correct))];
-    const out = [];
-    while (out.length < 3 && vals.length) out.push(vals.splice(Math.floor(rng() * vals.length), 1)[0]);
-    return out;
+// 國文無限刷題：600 詞庫單題 + 雙配對組合 + 國文專區 500 原創題，
+// 組成 8 萬級不重複題池。每題唯一 key，已刷 key 全量持久保存（不截斷），
+// 跨場次不重複；題池真的耗盡回傳 null，由 UI 明說並讓使用者重置。
+// 單題 key 沿用舊格式，舊版已刷紀錄直接接續、不會重出。
+const infinitePoolCache = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+function infiniteDescriptorKey(lex, bank, d) {
+  const t = d[0], i = d[1], j = d[2];
+  if (t === "reading") return "reading:" + lex.reading[i].word + lex.reading[i].char;
+  if (t === "idiom") return "idiom:" + lex.idiom[i].idiom;
+  if (t === "idiomRev") return "idiomRev:" + lex.idiom[i].idiom;
+  if (t === "classical") return "classical:" + lex.classical[i].word;
+  if (t === "classicalRev") return "classicalRev:" + lex.classical[i].word;
+  if (t === "author") return "author:" + lex.author[i].work;
+  if (t === "authorRev") return "authorRev:" + lex.author[i].work;
+  if (t === "bank") return "bank:" + bank[i].id;
+  const code = { idiomPair: "ip", idiomPairRev: "ipr", classicalPair: "cp", classicalPairRev: "cpr",
+    authorPair: "ap", authorPairRev: "apr", readingPair: "rp" }[t];
+  return "p:" + code + ":" + i + "-" + j;
+}
+function buildInfinitePool(lex, bank) {
+  const single = [], pair = [], bankPool = [];
+  // 意思/作者重複的詞條不進反向題與配對題，避免題幹重複或兩個答案都成立
+  const counts = (arr, f) => { const m = {}; arr.forEach((e) => { m[f(e)] = (m[f(e)] || 0) + 1; }); return m; };
+  const idiomMeaningN = counts(lex.idiom, (e) => e.meaning);
+  const classicalMeaningN = counts(lex.classical, (e) => e.meaning);
+  const authorN = counts(lex.author, (e) => e.author);
+  const addSingles = (t, arr, keep) => arr.forEach((e, i) => { if (!keep || keep(e)) single.push([t, i, -1]); });
+  addSingles("reading", lex.reading); addSingles("idiom", lex.idiom);
+  addSingles("idiomRev", lex.idiom, (e) => idiomMeaningN[e.meaning] === 1);
+  addSingles("classical", lex.classical);
+  addSingles("classicalRev", lex.classical, (e) => classicalMeaningN[e.meaning] === 1);
+  addSingles("author", lex.author);
+  addSingles("authorRev", lex.author, (e) => authorN[e.author] === 1);
+  const addPairs = (t, arr, keep) => {
+    for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++)
+      if (!keep || (keep(arr[i]) && keep(arr[j]))) pair.push([t, i, j]);
   };
-  const make = (cat, q, correct, ds, explain, key) => {
+  addPairs("idiomPair", lex.idiom, (e) => idiomMeaningN[e.meaning] === 1);
+  addPairs("idiomPairRev", lex.idiom);
+  addPairs("classicalPair", lex.classical, (e) => classicalMeaningN[e.meaning] === 1);
+  addPairs("classicalPairRev", lex.classical);
+  addPairs("authorPair", lex.author);
+  addPairs("authorPairRev", lex.author, (e) => authorN[e.author] === 1);
+  addPairs("readingPair", lex.reading);
+  // 專區題幹若與詞庫單題題幹相同，只留一邊，避免換個來源又看到同一題
+  const singleStems = new Set();
+  lex.reading.forEach((e) => { singleStems.add("「" + e.word + "」的「" + e.char + "」讀音為何？");
+    singleStems.add("下列何者是「" + e.word + "」中「" + e.char + "」的讀音？");
+    singleStems.add("「" + e.char + "」在「" + e.word + "」一詞中怎麼讀？"); });
+  lex.idiom.forEach((e) => { singleStems.add("成語「" + e.idiom + "」的意思是？");
+    singleStems.add("「" + e.idiom + "」用來形容什麼？");
+    singleStems.add("下列哪個成語的意思是「" + e.meaning + "」？");
+    singleStems.add("想表達「" + e.meaning + "」，該用哪個成語？"); });
+  lex.classical.forEach((e) => { singleStems.add("文言詞「" + e.word + "」常見的意思是？");
+    singleStems.add("古文中「" + e.word + "」多半是什麼意思？");
+    singleStems.add("下列哪個文言詞的意思是「" + e.meaning + "」？");
+    singleStems.add("古文裡表示「" + e.meaning + "」的詞是哪個？"); });
+  lex.author.forEach((e) => { singleStems.add("《" + e.work + "》的作者是誰？");
+    singleStems.add("下列何者是《" + e.work + "》的作者？");
+    singleStems.add("下列哪部作品是" + e.author + "所作？");
+    singleStems.add(e.author + "的作品是哪一部？"); });
+  (bank || []).forEach((q, i) => { if (!singleStems.has(q.q)) bankPool.push(["bank", i, -1]); });
+  return { single, pair, bank: bankPool, total: single.length + pair.length + bankPool.length };
+}
+function getInfinitePool(lex, bank) {
+  if (!infinitePoolCache) return buildInfinitePool(lex, bank);
+  let byBank = infinitePoolCache.get(lex);
+  if (!byBank) { byBank = new Map(); infinitePoolCache.set(lex, byBank); }
+  const cacheKey = bank || null;
+  if (!byBank.has(cacheKey)) byBank.set(cacheKey, buildInfinitePool(lex, bank));
+  return byBank.get(cacheKey);
+}
+function infinitePoolSize(lex, bank) { return getInfinitePool(lex, bank || []).total; }
+function generateInfiniteQuestion(lex, seenKeys, rng, bank) {
+  rng = rng || Math.random;
+  bank = bank || [];
+  const seen = seenKeys instanceof Set ? seenKeys : new Set(seenKeys || []);
+  const pool = getInfinitePool(lex, bank);
+  const pickIdx = (n) => Math.floor(rng() * n);
+  const pick = (arr) => arr[pickIdx(arr.length)];
+  // 依權重選桶：專區原創（含古文15/國學常識）18%、詞庫單題 42%、配對組合 40%；
+  // 該桶刷完自動換其他桶，全部刷完才回 null。
+  const roll = rng();
+  const primary = roll < 0.18 && pool.bank.length ? "bank" : roll < 0.60 ? "single" : "pair";
+  const bucketOrder = [primary, ...["bank", "single", "pair"].filter((b) => b !== primary && pool[b].length)];
+  let descriptor = null;
+  for (const bucketName of bucketOrder) {
+    const bucket = pool[bucketName];
+    if (!bucket.length) continue;
+    if (bucket.length <= 2500) {
+      const start = pickIdx(bucket.length);
+      for (let k = 0; k < bucket.length && !descriptor; k++) {
+        const d = bucket[(start + k) % bucket.length];
+        if (!seen.has(infiniteDescriptorKey(lex, bank, d))) descriptor = d;
+      }
+    } else {
+      for (let attempt = 0; attempt < 160 && !descriptor; attempt++) {
+        const d = bucket[pickIdx(bucket.length)];
+        if (!seen.has(infiniteDescriptorKey(lex, bank, d))) descriptor = d;
+      }
+      if (!descriptor) { // 接近耗盡時系統掃描，保證有剩題就找得到
+        const start = pickIdx(bucket.length);
+        for (let k = 0; k < bucket.length && !descriptor; k++) {
+          const d = bucket[(start + k) % bucket.length];
+          if (!seen.has(infiniteDescriptorKey(lex, bank, d))) descriptor = d;
+        }
+      }
+    }
+    if (descriptor) break;
+  }
+  if (!descriptor) return null;
+  const key = infiniteDescriptorKey(lex, bank, descriptor);
+  const make = (cat, q, correct, ds, explain) => {
     const options = [correct, ...ds];
-    for (let i = options.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [options[i], options[j]] = [options[j], options[i]]; }
+    for (let i = options.length - 1; i > 0; i--) { const j = pickIdx(i + 1); [options[i], options[j]] = [options[j], options[i]]; }
     return { id: "gz-inf-" + key, key, cat, q, options, answer: options.indexOf(correct), explain };
   };
-  for (let attempt = 0; attempt < 80; attempt++) {
-    const type = pick(["reading", "idiom", "idiomRev", "classical", "classicalRev", "author", "authorRev"]);
-    let item, result;
-    if (type === "reading") {
-      item = pick(lex.reading);
-      result = make("無限・形音義", "「" + item.word + "」的「" + item.char + "」讀音為何？", item.reading,
-        distractors(lex.reading, item.reading, (x) => x.reading),
-        "「" + item.word + "」的「" + item.char + "」讀" + item.reading + "。" + item.explain + "。", "reading:" + item.word + item.char);
-    } else if (type === "idiom") {
-      item = pick(lex.idiom);
-      result = make("無限・成語", "成語「" + item.idiom + "」的意思是？", item.meaning,
-        distractors(lex.idiom, item.meaning, (x) => x.meaning),
-        "「" + item.idiom + "」意思是" + item.meaning + "。" + item.explain + "。", "idiom:" + item.idiom);
-    } else if (type === "idiomRev") {
-      item = pick(lex.idiom);
-      const pool = lex.idiom.filter((x) => x.meaning !== item.meaning);
-      result = make("無限・成語", "下列哪個成語的意思是「" + item.meaning + "」？", item.idiom,
-        distractors(pool, item.idiom, (x) => x.idiom),
-        "「" + item.idiom + "」意思是" + item.meaning + "。" + item.explain + "。", "idiomRev:" + item.idiom);
-    } else if (type === "classical") {
-      item = pick(lex.classical);
-      result = make("無限・文言詞義", "文言詞「" + item.word + "」常見的意思是？", item.meaning,
-        distractors(lex.classical, item.meaning, (x) => x.meaning),
-        "「" + item.word + "」常見意思是" + item.meaning + "。" + item.explain + "。", "classical:" + item.word);
-    } else if (type === "classicalRev") {
-      item = pick(lex.classical);
-      const pool = lex.classical.filter((x) => x.meaning !== item.meaning);
-      result = make("無限・文言詞義", "下列哪個文言詞的意思是「" + item.meaning + "」？", item.word,
-        distractors(pool, item.word, (x) => x.word),
-        "「" + item.word + "」常見意思是" + item.meaning + "。" + item.explain + "。", "classicalRev:" + item.word);
-    } else if (type === "author") {
-      item = pick(lex.author);
-      result = make("無限・作者作品", "《" + item.work + "》的作者是誰？", item.author,
-        distractors(lex.author, item.author, (x) => x.author),
-        "《" + item.work + "》作者是" + item.author + "。" + item.explain + "。", "author:" + item.work);
-    } else {
-      item = pick(lex.author);
-      const pool = lex.author.filter((x) => x.author !== item.author);
-      result = make("無限・作者作品", "下列哪部作品是" + item.author + "所作？", item.work,
-        distractors(pool, item.work, (x) => x.work),
-        "《" + item.work + "》作者是" + item.author + "。" + item.explain + "。", "authorRev:" + item.work);
+  // 從詞庫挑 3 個干擾項：值不重複、且通過 valid（避免另一個也成立的答案）
+  const distractors = (arr, valueFn, validFn) => {
+    const out = [], used = new Set();
+    for (let attempt = 0; attempt < 400 && out.length < 3; attempt++) {
+      const e = pick(arr), v = valueFn(e);
+      if (!v || used.has(v) || !validFn(e, v)) continue;
+      used.add(v); out.push({ entry: e, value: v });
     }
-    if (result.options.length === 4 && result.explain && !recent.has(result.key)) return result;
-    if (attempt === 79 && result.options.length === 4) return result;
+    return out;
+  };
+  const wrongNote = (ds, noteFn) => "其他選項錯在：" + ds.map((d) => "「" + d.value + "」" + noteFn(d.entry)).join("；") + "，都對不上題目。";
+  const t = descriptor[0], i = descriptor[1], j = descriptor[2];
+  if (t === "bank") {
+    const q = bank[i];
+    const explain = q.explain.startsWith("這題在問") ? q.explain
+      : "這題在問「" + q.cat + "」的關鍵觀念。" + q.explain;
+    return make("無限・" + q.cat, q.q, q.options[q.answer],
+      q.options.filter((_, x) => x !== q.answer), explain);
   }
+  if (t === "reading") {
+    const e = lex.reading[i];
+    const ds = distractors(lex.reading, (x) => x.reading, (x, v) => v !== e.reading);
+    return make("無限・形音義", pick([
+      "「" + e.word + "」的「" + e.char + "」讀音為何？",
+      "下列何者是「" + e.word + "」中「" + e.char + "」的讀音？",
+      "「" + e.char + "」在「" + e.word + "」一詞中怎麼讀？"]),
+      e.reading, ds.map((d) => d.value),
+      "這題在問「" + e.word + "」裡「" + e.char + "」的讀音，正解是" + e.reading + "。" + e.explain +
+      wrongNote(ds, (x) => "是「" + x.word + "」的「" + x.char + "」讀音"));
+  }
+  if (t === "idiom" || t === "idiomRev") {
+    const e = lex.idiom[i];
+    if (t === "idiom") {
+      const ds = distractors(lex.idiom, (x) => x.meaning, (x, v) => v !== e.meaning);
+      return make("無限・成語", pick(["成語「" + e.idiom + "」的意思是？", "「" + e.idiom + "」用來形容什麼？"]),
+        e.meaning, ds.map((d) => d.value),
+        "這題在問成語「" + e.idiom + "」的意思，正解是「" + e.meaning + "」。" + e.explain +
+        wrongNote(ds, (x) => "是「" + x.idiom + "」的意思"));
+    }
+    const ds = distractors(lex.idiom, (x) => x.idiom, (x) => x.meaning !== e.meaning);
+    return make("無限・成語", pick(["下列哪個成語的意思是「" + e.meaning + "」？", "想表達「" + e.meaning + "」，該用哪個成語？"]),
+      e.idiom, ds.map((d) => d.value),
+      "這題在問哪個成語表示「" + e.meaning + "」，正解是「" + e.idiom + "」。" + e.explain +
+      wrongNote(ds, (x) => "意思是「" + x.meaning + "」"));
+  }
+  if (t === "classical" || t === "classicalRev") {
+    const e = lex.classical[i];
+    if (t === "classical") {
+      const ds = distractors(lex.classical, (x) => x.meaning, (x, v) => v !== e.meaning);
+      return make("無限・文言詞義", pick(["文言詞「" + e.word + "」常見的意思是？", "古文中「" + e.word + "」多半是什麼意思？"]),
+        e.meaning, ds.map((d) => d.value),
+        "這題在問文言詞「" + e.word + "」的意思，正解是「" + e.meaning + "」。" + e.explain +
+        wrongNote(ds, (x) => "是「" + x.word + "」的意思"));
+    }
+    const ds = distractors(lex.classical, (x) => x.word, (x) => x.meaning !== e.meaning);
+    return make("無限・文言詞義", pick(["下列哪個文言詞的意思是「" + e.meaning + "」？", "古文裡表示「" + e.meaning + "」的詞是哪個？"]),
+      e.word, ds.map((d) => d.value),
+      "這題在問哪個文言詞表示「" + e.meaning + "」，正解是「" + e.word + "」。" + e.explain +
+      wrongNote(ds, (x) => "意思是「" + x.meaning + "」"));
+  }
+  if (t === "author" || t === "authorRev") {
+    const e = lex.author[i];
+    if (t === "author") {
+      const ds = distractors(lex.author, (x) => x.author, (x, v) => v !== e.author);
+      return make("無限・作者作品", pick(["《" + e.work + "》的作者是誰？", "下列何者是《" + e.work + "》的作者？"]),
+        e.author, ds.map((d) => d.value),
+        "這題在問《" + e.work + "》的作者，正解是" + e.author + "。" + e.explain +
+        wrongNote(ds, (x) => "是《" + x.work + "》的作者"));
+    }
+    const ds = distractors(lex.author, (x) => x.work, (x) => x.author !== e.author);
+    return make("無限・作者作品", pick(["下列哪部作品是" + e.author + "所作？", e.author + "的作品是哪一部？"]),
+      e.work, ds.map((d) => d.value),
+      "這題在問" + e.author + "的作品，正解是《" + e.work + "》。" + e.explain +
+      wrongNote(ds, (x) => "是" + x.author + "所作"));
+  }
+  // ---- 雙配對組合題：甲、乙兩邊都要對，組合數讓題池擴到數萬 ----
+  const pairDistractors = (arr, valueFn, validPair) => {
+    const out = [], used = new Set();
+    for (let attempt = 0; attempt < 600 && out.length < 3; attempt++) {
+      const x = pick(arr), y = pick(arr);
+      if (x === y) continue;
+      const v = valueFn(x) + "／" + valueFn(y);
+      if (used.has(v) || !validPair(x, y)) continue;
+      used.add(v); out.push({ x, y, value: v });
+    }
+    return out;
+  };
+  const pairWrong = (ds, noteFn) => "其他組合錯在：" +
+    ds.map((d) => "「" + d.value + "」" + noteFn(d.x, d.y)).join("；") + "，至少一邊對不上。";
+  if (t === "idiomPair" || t === "idiomPairRev") {
+    const a = lex.idiom[i], b = lex.idiom[j];
+    if (t === "idiomPair") {
+      const ds = pairDistractors(lex.idiom, (x) => x.idiom,
+        (x, y) => !(x.meaning === a.meaning && y.meaning === b.meaning) && x.idiom + "／" + y.idiom !== a.idiom + "／" + b.idiom);
+      return make("無限・成語配對",
+        "甲的意思是「" + a.meaning + "」；乙的意思是「" + b.meaning + "」。甲、乙依序是哪兩個成語？",
+        a.idiom + "／" + b.idiom, ds.map((d) => d.value),
+        "這題在問兩個意思各對應哪個成語：甲「" + a.meaning + "」是「" + a.idiom + "」，乙「" + b.meaning + "」是「" + b.idiom + "」。" +
+        a.explain + b.explain + pairWrong(ds, (x, y) => "分別是「" + x.meaning + "」和「" + y.meaning + "」"));
+    }
+    const ds = pairDistractors(lex.idiom, (x) => x.meaning,
+      (x, y) => x.meaning + "／" + y.meaning !== a.meaning + "／" + b.meaning);
+    return make("無限・成語配對",
+      "成語甲「" + a.idiom + "」、乙「" + b.idiom + "」，甲、乙的意思依序是？",
+      a.meaning + "／" + b.meaning, ds.map((d) => d.value),
+      "這題在問兩個成語的意思：「" + a.idiom + "」是「" + a.meaning + "」，「" + b.idiom + "」是「" + b.meaning + "」。" +
+      a.explain + b.explain + pairWrong(ds, (x, y) => "是「" + x.idiom + "」和「" + y.idiom + "」的意思"));
+  }
+  if (t === "classicalPair" || t === "classicalPairRev") {
+    const a = lex.classical[i], b = lex.classical[j];
+    if (t === "classicalPair") {
+      const ds = pairDistractors(lex.classical, (x) => x.word,
+        (x, y) => !(x.meaning === a.meaning && y.meaning === b.meaning) && x.word + "／" + y.word !== a.word + "／" + b.word);
+      return make("無限・文言詞義配對",
+        "甲的意思是「" + a.meaning + "」；乙的意思是「" + b.meaning + "」。甲、乙依序是哪兩個文言詞？",
+        a.word + "／" + b.word, ds.map((d) => d.value),
+        "這題在問兩個意思各對應哪個文言詞：甲「" + a.meaning + "」是「" + a.word + "」，乙「" + b.meaning + "」是「" + b.word + "」。" +
+        a.explain + b.explain + pairWrong(ds, (x, y) => "分別是「" + x.meaning + "」和「" + y.meaning + "」"));
+    }
+    const ds = pairDistractors(lex.classical, (x) => x.meaning,
+      (x, y) => x.meaning + "／" + y.meaning !== a.meaning + "／" + b.meaning);
+    return make("無限・文言詞義配對",
+      "文言詞甲「" + a.word + "」、乙「" + b.word + "」，甲、乙的意思依序是？",
+      a.meaning + "／" + b.meaning, ds.map((d) => d.value),
+      "這題在問兩個文言詞的意思：「" + a.word + "」是「" + a.meaning + "」，「" + b.word + "」是「" + b.meaning + "」。" +
+      a.explain + b.explain + pairWrong(ds, (x, y) => "是「" + x.word + "」和「" + y.word + "」的意思"));
+  }
+  if (t === "authorPair" || t === "authorPairRev") {
+    const a = lex.author[i], b = lex.author[j];
+    if (t === "authorPair") {
+      const ds = pairDistractors(lex.author, (x) => x.author,
+        (x, y) => x.author + "／" + y.author !== a.author + "／" + b.author);
+      return make("無限・作者作品配對",
+        "甲《" + a.work + "》、乙《" + b.work + "》，甲、乙的作者依序是？",
+        a.author + "／" + b.author, ds.map((d) => d.value),
+        "這題在問兩部作品的作者：《" + a.work + "》是" + a.author + "，《" + b.work + "》是" + b.author + "。" +
+        a.explain + b.explain + pairWrong(ds, (x, y) => "是《" + x.work + "》和《" + y.work + "》的作者"));
+    }
+    const ds = pairDistractors(lex.author, (x) => x.work,
+      (x, y) => !(x.author === a.author && y.author === b.author) && x.work + "／" + y.work !== a.work + "／" + b.work);
+    return make("無限・作者作品配對",
+      "甲是" + a.author + "、乙是" + b.author + "，甲、乙的作品依序是？",
+      a.work + "／" + b.work, ds.map((d) => d.value),
+      "這題在問兩位作者的作品：" + a.author + "作《" + a.work + "》，" + b.author + "作《" + b.work + "》。" +
+      a.explain + b.explain + pairWrong(ds, (x, y) => "是" + x.author + "和" + y.author + "所作"));
+  }
+  // readingPair
+  const a = lex.reading[i], b = lex.reading[j];
+  const ds = pairDistractors(lex.reading, (x) => x.reading,
+    (x, y) => x.reading + "／" + y.reading !== a.reading + "／" + b.reading);
+  return make("無限・形音義配對",
+    "甲「" + a.word + "」的「" + a.char + "」；乙「" + b.word + "」的「" + b.char + "」。甲、乙的讀音依序是？",
+    a.reading + "／" + b.reading, ds.map((d) => d.value),
+    "這題在問兩個字的讀音：「" + a.word + "」的「" + a.char + "」讀" + a.reading +
+    "，「" + b.word + "」的「" + b.char + "」讀" + b.reading + "。" + a.explain + b.explain +
+    pairWrong(ds, (x, y) => "是「" + x.word + "」的「" + x.char + "」和「" + y.word + "」的「" + y.char + "」讀音"));
 }
 
 // 特工任務（任務式練法）：先測標信心→看講解歸類錯因→復盤→間隔複習。純函式供測試。
@@ -490,7 +702,7 @@ function buildChineseIntegratedQueue(opts) {
   return interleaveQueue(queue, (x) => x.source + ":" + (x.data.cat || x.data.year || ""), rng);
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, mergeWrongBook, loadWithRetry, generateInfiniteQuestion, agentClassifyError, agentMissionSummary, agentReviewSchedule, agentDueReviews, buildChineseIntegratedQueue, interleaveQueue };
+  module.exports = { CATEGORIES, WHEEL, MAX_DUEL_ANSWERS, createDuelState, missingCrowns, duelSpin, duelChooseCrown, duelAnswer, makeRoomCode, shuffledIndices, createOnlineHost, createGuestSession, sprintSort, createDealer, mergeWrongBook, loadWithRetry, generateInfiniteQuestion, infinitePoolSize, agentClassifyError, agentMissionSummary, agentReviewSchedule, agentDueReviews, buildChineseIntegratedQueue, interleaveQueue };
 }
 
 // ---------- 瀏覽器 UI ----------
@@ -1585,12 +1797,19 @@ function startGzQuiz() {
   nextGzQuestion();
 }
 function loadGzInfiniteRecent() {
-  try { return JSON.parse(localStorage.getItem("xuece-king-gz-infinite-recent") || "[]"); } catch (e) { return []; }
+  // 已刷 key 全量保存不截斷：跨場次也不重複，直到 7 萬多題池真的刷完
+  try { const v = JSON.parse(localStorage.getItem("xuece-king-gz-infinite-recent") || "[]"); return Array.isArray(v) ? v : []; }
+  catch (e) { return []; }
+}
+function saveGzInfiniteRecent(list) {
+  try { localStorage.setItem("xuece-king-gz-infinite-recent", JSON.stringify(list)); } catch (e) {}
 }
 async function startGzInfinite() {
   if (!window.GZLEX) { await openGz(); }
   if (!window.GZLEX) return;
-  gzQuiz = { queue: [], index: 0, right: 0, graded: 0, locked: false, infinite: true, recent: loadGzInfiniteRecent() };
+  const recent = loadGzInfiniteRecent();
+  gzQuiz = { queue: [], index: 0, right: 0, graded: 0, locked: false, infinite: true,
+    recent, recentSet: new Set(recent), poolSize: infinitePoolSize(window.GZLEX, window.GZBANK || []) };
   setQuizFocus(["gz-header", "gz-writing-wrap"], true);
   $("gz-quiz").classList.remove("hidden");
   nextGzQuestion();
@@ -1598,10 +1817,24 @@ async function startGzInfinite() {
 function nextGzQuestion() {
   const gz = gzQuiz;
   if (gz && gz.infinite && gz.index >= gz.queue.length) {
-    const q = generateInfiniteQuestion(window.GZLEX, gz.recent, Math.random);
-    gz.queue.push(q); gz.recent.push(q.key);
-    if (gz.recent.length > 300) gz.recent = gz.recent.slice(-300);
-    localStorage.setItem("xuece-king-gz-infinite-recent", JSON.stringify(gz.recent));
+    const q = generateInfiniteQuestion(window.GZLEX, gz.recentSet, Math.random, window.GZBANK || []);
+    if (!q) { // 題池真的耗盡：明說，讓使用者自己按重置，不偷偷重出
+      $("gz-count").textContent = "無限刷題・題池已刷完";
+      $("gz-cat").textContent = "國文專區・無限刷題";
+      $("gz-question").textContent = "恭喜， " + gz.poolSize + " 題不重複題池全部刷完了！按下方按鈕重置題池，才會重新開始出題。";
+      $("gz-options").innerHTML = ""; $("gz-feedback").classList.add("hidden");
+      const next = $("gz-next");
+      next.textContent = "重置無限題池，重新開始";
+      next.classList.remove("hidden");
+      next.onclick = () => {
+        gz.recent = []; gz.recentSet = new Set(); gz.queue = []; gz.index = 0; gz.right = 0; gz.graded = 0;
+        saveGzInfiniteRecent([]);
+        nextGzQuestion();
+      };
+      return;
+    }
+    gz.queue.push(q); gz.recent.push(q.key); gz.recentSet.add(q.key);
+    saveGzInfiniteRecent(gz.recent);
   }
   if (!gz || gz.index >= gz.queue.length) {
     $("gz-question").textContent = "這一類練完了！" + scoreSummaryText(gz.right, gz.graded, { year: 115, subject: "國文" }) + "。換個分類繼續，或回主畫面。";
@@ -1611,7 +1844,8 @@ function nextGzQuestion() {
     refreshGzProgress(); return;
   }
   const q = gz.queue[gz.index]; gz.locked = false;
-  $("gz-count").textContent = gz.infinite ? "無限模式・第 " + (gz.index + 1) + " 題（不限時間）"
+  $("gz-count").textContent = gz.infinite
+    ? "無限刷題・本場第 " + (gz.index + 1) + " 題｜已刷 " + gz.recentSet.size + " / " + gz.poolSize + " 題不重複（不限時間）"
     : "第 " + (gz.index + 1) + " / " + gz.queue.length + " 題";
   $("gz-score").textContent = "答對 " + gz.right + " / " + gz.graded;
   $("gz-cat").textContent = "國文專區・" + q.cat;
@@ -1875,9 +2109,16 @@ async function openGzAll() {
 function startGzAll() {
   if (!window.GZBANK || !window.GZLEX || !gzAllPast.length) { openGzAll(); return; }
   const recent = loadGzInfiniteRecent();
+  const recentSet = new Set(recent);
   const infinite = [];
   for (let i = 0; i < 4; i++) {
-    const q = generateInfiniteQuestion(window.GZLEX, recent.concat(infinite.map((x) => x.key)), Math.random);
+    const q = generateInfiniteQuestion(window.GZLEX, recentSet, Math.random, window.GZBANK);
+    if (!q) {
+      $("gzall-brief").textContent = "無限題池已全部刷完。先到國文專區「無限刷題」按重置題池，再回來整合混出。";
+      setQuizFocus(["gzall-header"], false);
+      return;
+    }
+    recentSet.add(q.key);
     infinite.push(q);
   }
   const queue = buildChineseIntegratedQueue({
@@ -1973,8 +2214,9 @@ function gzAllMarkSeen(item) {
     const seen = loadGzSeen(); seen[q.id] = 1;
     localStorage.setItem("xuece-king-gz-seen", JSON.stringify(seen));
   } else {
-    const recent = loadGzInfiniteRecent().concat([q.key]).slice(-300);
-    localStorage.setItem("xuece-king-gz-infinite-recent", JSON.stringify(recent));
+    const recent = loadGzInfiniteRecent();
+    if (!recent.includes(q.key)) recent.push(q.key);
+    saveGzInfiniteRecent(recent);
   }
 }
 function gradeGzAllOpen() {
