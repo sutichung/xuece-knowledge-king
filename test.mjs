@@ -199,7 +199,7 @@ function fakeClock() {
     const q = M.generateInfiniteQuestion(lex, seen, rng, gzBank);
     if (!q || seen.has(q.key) || stems.has(q.q) || q.options.length !== 4 ||
         new Set(q.options).size !== 4 || q.answer < 0 || q.answer > 3 ||
-        !q.explain.startsWith("這題在問") || q.explain.length < 55) allOk = false;
+        !q.explain.startsWith("答案是「") || !q.explain.includes("這題在問：") || q.explain.length < 55) allOk = false;
     if (!q) break;
     seen.add(q.key); stems.add(q.q); ansDist[q.answer]++; cats.add(q.cat);
   }
@@ -644,5 +644,31 @@ console.log(`pass=${pass} fail=${fail}`);
   const win = {}; new Function("window", fs.readFileSync(new URL("./guess-chinese.js", import.meta.url), "utf8"))(win);
   ok(win.GUESS.topics.length === 12, "guess-chinese.js lazy data loads");
 }
+
+// 白話講解：國文專區500題五段格式/答案對應/長度，無限600三段，顯示分段大字；題目維持學測水準不直答
+{
+  const z = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8"));
+  const secs = ["這題在問：", "為什麼：", "其他選項錯在哪：", "記法："];
+  ok(z.questions.length === 500 && z.questions.every(q =>
+    q[4].startsWith("答案是「" + q[2][q[3]] + "」。") &&
+    secs.every(x => q[4].includes(x)) && q[4].length >= 80 && q[4].length <= 220),
+    "plain explain: zone 500 five-section, answer matches, length");
+  const lex = JSON.parse(fs.readFileSync(new URL("./src/gz-infinite.json", import.meta.url), "utf8"));
+  const allLex = [...lex.reading, ...lex.idiom, ...lex.classical, ...lex.author];
+  ok(allLex.length === 600 && allLex.every(e =>
+    e.explain.startsWith("白話：") && e.explain.includes("生活例子：") && e.explain.includes("記法：") &&
+    e.explain.length >= 45 && e.explain.length <= 140),
+    "plain explain: infinite 600 three-section");
+  const cssP = fs.readFileSync(new URL("./src/style.css", import.meta.url), "utf8");
+  const appP = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  ok(cssP.includes(".feedback{white-space:pre-line;font-size:20px") &&
+     appP.includes('答案是「" + e.reading') && appP.includes("其他選項錯在哪："),
+    "plain explain: segmented big-font display + infinite templates");
+  const tooEasy = z.questions.filter(q =>
+    /^〈[^〉]+〉的作者是誰？$/.test(q[1]) || /^被稱為「[^」]+」的是誰？$/.test(q[1]) ||
+    /^《[^》]+》的作者是誰？$/.test(q[1]));
+  ok(tooEasy.length === 0, "exam level: no elementary direct author/nickname recall, got " + tooEasy.length);
+}
+
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

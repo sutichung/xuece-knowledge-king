@@ -240,3 +240,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #e0c4
 .guess-question{font-size:29px;line-height:1.75}
 .guess-options .option{font-size:22px;padding:22px 18px;min-height:72px}
 #screen-guess:has(#guess-quiz:not(.hidden)) #btn-guess-home{display:none!important}
+
+/* 白話講解：分段清楚、重點先行、近視大字 */
+.feedback{white-space:pre-line;font-size:20px;line-height:1.9;text-align:left}
+.review-item .re{white-space:pre-line;font-size:19px;line-height:1.85}
