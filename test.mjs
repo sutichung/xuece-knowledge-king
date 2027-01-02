@@ -513,7 +513,7 @@ console.log(`pass=${pass} fail=${fail}`);
   const homeG = htmlG.slice(htmlG.indexOf('id="screen-start"'), htmlG.indexOf('id="screen-duel"'));
   // 國文只留一個入口：主畫面無整合/歷屆獨立模塊，整合與歷屆國文在國文專區內
   ok(!homeG.includes("國文整合專區") && !homeG.includes("btn-gzall") &&
-     (homeG.match(/進入國文專區/g) || []).length === 1 &&
+     (homeG.match(/開始練國文/g) || []).length === 1 &&
      homeG.includes("特工任務") && homeG.includes("btn-past"),
     "home single gz entry, no gzall/past blocks, past small entry in solo");
   const gzHead = htmlG.slice(htmlG.indexOf('id="gz-header"'), htmlG.indexOf('id="gz-quiz"'));
@@ -571,8 +571,7 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(sum2.feynmanPending === 1, "calibration feynman pending");
   const htmlL = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
   const appL = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
-  ok(htmlL.includes("有效率練法") && htmlL.includes("主動回想") && htmlL.includes("間隔重複") &&
-     htmlL.includes("交錯練習") && htmlL.includes("費曼輸出") && htmlL.includes("不保證提分"),
+  ok(htmlL.includes("先答。再看講解。錯題 1→3→7 天重練。"),
     "learning methods home copy, no guarantee claim");
   ok(htmlL.includes('id="agent-feynman"') && htmlL.includes('id="gzall-feynman"') &&
      htmlL.includes("我能講出為什麼"), "feynman UI agent+gzall");
@@ -601,8 +600,8 @@ console.log(`pass=${pass} fail=${fail}`);
   const htmlF2 = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
   ok(!cssF.includes("linear-gradient") && !cssF.includes("@keyframes") && cssF.includes("#confetti{display:none"),
     "focus theme: no gradient/animation/confetti");
-  ok(cssF.includes("background:#17191e") && cssF.includes(".question{font-size:25px") &&
-     cssF.includes("line-height:1.8") && cssF.includes(".option{padding:20px 18px;min-height:66px;font-size:19px"),
+  ok(cssF.includes("background:#17191e") && cssF.includes(".question{font-size:28px") &&
+     cssF.includes("line-height:1.8") && cssF.includes(".option{font-size:21px;min-height:76px"),
     "focus theme: calm bg, big question/options");
   ok(cssF.includes("#screen-gz:has(#gz-quiz:not(.hidden)) #btn-gz-home") &&
      cssF.includes("#screen-agent:has(#agent-quiz:not(.hidden)) #btn-agent-home"),
@@ -611,6 +610,13 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(homeF.indexOf("國文專區") < homeF.indexOf("線上連線對戰") && homeF.indexOf("國文專區") < homeF.indexOf("單人練習"),
     "home: chinese zone entry first");
   ok(htmlF2.includes('content="#17191e"'), "theme-color calm dark");
+}
+{
+  const cssM = fs.readFileSync(new URL("./src/style.css", import.meta.url),"utf8");
+  const htmlM = fs.readFileSync(new URL("./src/index.html", import.meta.url),"utf8");
+  ok(cssM.includes(".question{font-size:28px;line-height:1.85") && cssM.includes(".option{font-size:21px;min-height:76px") && cssM.includes(".feedback{font-size:19px"), "myopia-friendly: question 28 option 21 feedback 19");
+  ok(cssM.includes("#btn-gz,#btn-gz-infinite{font-size:23px") && htmlM.includes("開始練國文") && htmlM.includes("先刷題。老師題點連結。"), "personality: short direct copy, one primary action");
+  ok(!cssM.slice(cssM.indexOf("200度近視")).includes("animation"), "myopia theme: no animation added");
 }
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);

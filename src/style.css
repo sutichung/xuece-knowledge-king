@@ -197,3 +197,28 @@ h2{font-size:16px;color:#c8cdd6;margin-top:6px;font-weight:700}
 #screen-gz:has(#gz-quiz:not(.hidden)) #btn-gz-home,
 #screen-agent:has(#agent-quiz:not(.hidden)) #btn-agent-home,
 #screen-gzall:has(#gzall-quiz:not(.hidden)) #btn-gzall-home{display:none!important}
+/* 200度近視＋個性化：大字、清楚、短句、先結論；激動但不吵 */
+body{font-size:18px;color:#f2f0ea}
+h2{font-size:21px;color:#e9e7e2}
+.subtitle{font-size:17px;color:#c9ced8;line-height:1.65}
+.rules{font-size:17px;line-height:1.75;color:#dfe2e8}
+.hint{font-size:15px;color:#b6bdc9}
+.big-btn{font-size:21px;padding:20px 18px;min-height:66px;font-weight:800}
+#btn-gz,#btn-gz-infinite{font-size:23px;min-height:74px;background:#c9a86a;color:#1d1608;border:2px solid #e0c48c}
+.chip{font-size:18px;min-height:58px;color:#eef0f3}
+.mode-name{font-size:21px}
+.mode-desc{font-size:16px;color:#c9ced8;line-height:1.6}
+.quiz-top{font-size:17px;color:#e3e6ec;font-weight:700}
+#quiz-score,#gz-score,#pq-score,#gzall-score{color:#e6cf9e;font-weight:800}
+.subject-tag{font-size:16px;color:#e6cf9e;padding:8px 14px}
+.question{font-size:28px;line-height:1.85;letter-spacing:.02em;color:#f7f5ef;padding:12px 2px}
+.options{gap:16px}
+.option{font-size:21px;min-height:76px;padding:22px 20px;line-height:1.7;border:2px solid #454c59;background:#22262f;color:#f2f0ea}
+.option.correct{border-color:#8fbc94;color:#e2f0e3}
+.option.wrong{border-color:#c08a7d;color:#f3ddd6}
+.feedback{font-size:19px;line-height:1.9;color:#f0eee8}
+.pq-passage{font-size:19px;line-height:1.95;color:#f0eee8}
+.review-item,.stat-row{font-size:18px;line-height:1.8}
+.quit-btn{font-size:16px;color:#c9ced8;min-height:48px}
+.name-input{font-size:20px;min-height:62px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #e0c48c;outline-offset:2px}
