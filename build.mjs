@@ -64,9 +64,9 @@ for (const s of SUBJECTS) {
   const units = [...new Set(qs.map(q => q.unit))];
   const diffs = ["basic", "core", "hard"];
   const compact = qs.map(q => [scopes.indexOf(q.scope), units.indexOf(q.unit),
-    diffs.indexOf(q.diff), q.hf ? 1 : 0, q.q, q.options, q.answer, q.explain]);
+    diffs.indexOf(q.diff), q.hf ? 1 : 0, q.q, q.options, q.answer, q.explain, q.level || {basic:"學測基本",core:"學測中堅",hard:"學測挑戰"}[q.diff]]);
   const js = `window.QBANK=window.QBANK||{};window.QBANK[${JSON.stringify(s)}]=` + JSON.stringify(compact) +
-    `.map((a,i)=>({id:"${s}-"+i,subject:${JSON.stringify(s)},scope:${JSON.stringify(scopes)}[a[0]],unit:${JSON.stringify(units)}[a[1]],diff:${JSON.stringify(diffs)}[a[2]],hf:!!a[3],q:a[4],options:a[5],answer:a[6],explain:a[7]}));`;
+    `.map((a,i)=>({id:"${s}-"+i,subject:${JSON.stringify(s)},scope:${JSON.stringify(scopes)}[a[0]],unit:${JSON.stringify(units)}[a[1]],diff:${JSON.stringify(diffs)}[a[2]],hf:!!a[3],q:a[4],options:a[5],answer:a[6],explain:a[7],level:a[8]}));`;
   fs.writeFileSync(`q-${SLUGS[s]}.js`, js);
   console.log(`q-${SLUGS[s]}.js`, qs.length, "題", js.length, "bytes");
 }
@@ -108,13 +108,14 @@ if (!Array.isArray(gzData.questions) || gzData.questions.length < 500)
   throw new Error("chinese-zone questions <500");
 const gzSeen = new Set();
 const gzQuestions = gzData.questions.map((a, i) => {
-  const [cat, q, options, answer, explain] = a;
+  const [cat, q, options, answer, explain, level] = a;
   if (!gzCats.includes(cat) || !q || !Array.isArray(options) || options.length !== 4 ||
-      new Set(options).size !== 4 || !(answer >= 0 && answer < 4) || !explain)
+      new Set(options).size !== 4 || !(answer >= 0 && answer < 4) || !explain ||
+      !["學測基本", "學測中堅", "學測挑戰"].includes(level))
     throw new Error("bad gz question " + i);
   if (gzSeen.has(q)) throw new Error("duplicate gz question " + q);
   gzSeen.add(q);
-  return { id: "gz-" + i, cat, q, options, answer, explain };
+  return { id: "gz-" + i, cat, q, options, answer, explain, level };
 });
 for (const c of gzCats)
   if (!gzQuestions.some(q => q.cat === c)) throw new Error("gz cat empty " + c);
@@ -143,7 +144,7 @@ for (const t of guessData.topics) {
     throw new Error("bad guess topic " + t.title);
   for (const q of t.questions) {
     if (!q.q || !Array.isArray(q.options) || q.options.length !== 4 || new Set(q.options).size !== 4 ||
-        !(q.answer >= 0 && q.answer < 4) || !q.explain || q.explain.length < 20)
+        !(q.answer >= 0 && q.answer < 4) || !q.explain || q.explain.length < 20 || !["學測基本", "學測中堅", "學測挑戰"].includes(q.level))
       throw new Error("bad guess question " + q.q);
     if (guessSeen.has(q.q)) throw new Error("duplicate guess question " + q.q);
     guessSeen.add(q.q); guessQ++;

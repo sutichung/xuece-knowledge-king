@@ -319,6 +319,33 @@ function infiniteDescriptorKey(lex, bank, d) {
     authorPair: "ap", authorPairRev: "apr", readingPair: "rp" }[t];
   return "p:" + code + ":" + i + "-" + j;
 }
+
+// 學測化生成：語境句 + 相似干擾項（不能直配對送分）
+function infiniteContext(explain, needle) {
+  const qs = [...String(explain || "").matchAll(/「([^」]+)」/g)].map(m => m[1]).filter(x => x.includes(needle));
+  return qs.sort((a, b) => b.length - a.length)[0] || "";
+}
+function infiniteUsage(explain, idiom) {
+  const part = String(explain || "").split("生活例子：").slice(1).join("生活例子：").split("記法：")[0] || String(explain || "");
+  const sent = part.split("。").find(x => x.includes(idiom)) || "";
+  return sent ? sent.replace(idiom, "＿＿＿＿") : "";
+}
+function infiniteSingleStem(t, e) {
+  if (t === "reading") { const c = infiniteContext(e.explain, e.word);
+    return c ? "文句「" + c + "」中，「" + e.word + "」的「" + e.char + "」讀音為何？先依詞義判斷，再選讀音。"
+             : "下列「" + e.word + "」的「" + e.char + "」，須依詞義判斷讀音，何者正確？"; }
+  if (t === "idiom") { const u = infiniteUsage(e.explain, e.idiom);
+    return u ? "文句「" + u + "」空格填入哪個成語最恰當？先看前後語境，再選成語。"
+             : "下列哪個成語最能表達「" + e.meaning + "」，且用法不混淆近義成語？"; }
+  if (t === "idiomRev") return "想表達「" + e.meaning + "」，下列哪個成語最恰當？注意近義成語的細微差別。";
+  if (t === "classical") { const c = infiniteContext(e.explain, e.word);
+    return c ? "文句「" + c + "」中，「" + e.word + "」的意思是？先看整句，再判斷詞義。"
+             : "古文「" + e.word + "」在句中常見的意思是？注意一詞多義。"; }
+  if (t === "classicalRev") return "古文裡表示「" + e.meaning + "」，且須與近義詞分清的是哪個詞？";
+  if (t === "author") return "下列作者與作品的配對，何者正確？注意同代或同類作品不要張冠李戴。";
+  if (t === "authorRev") return "下列作者與作品的配對，何者正確？注意同一作者的多部作品不要混淆。";
+  return "";
+}
 function buildInfinitePool(lex, bank) {
   const single = [], pair = [], bankPool = [];
   // 意思/作者重複的詞條不進反向題與配對題，避免題幹重複或兩個答案都成立
@@ -346,6 +373,10 @@ function buildInfinitePool(lex, bank) {
   addPairs("readingPair", lex.reading);
   // 專區題幹若與詞庫單題題幹相同，只留一邊，避免換個來源又看到同一題
   const singleStems = new Set();
+  lex.reading.forEach((e) => singleStems.add(infiniteSingleStem("reading", e)));
+  lex.idiom.forEach((e) => { singleStems.add(infiniteSingleStem("idiom", e)); singleStems.add(infiniteSingleStem("idiomRev", e)); });
+  lex.classical.forEach((e) => { singleStems.add(infiniteSingleStem("classical", e)); singleStems.add(infiniteSingleStem("classicalRev", e)); });
+  lex.author.forEach((e) => { singleStems.add(infiniteSingleStem("author", e)); singleStems.add(infiniteSingleStem("authorRev", e)); });
   lex.reading.forEach((e) => { singleStems.add("「" + e.word + "」的「" + e.char + "」讀音為何？");
     singleStems.add("下列何者是「" + e.word + "」中「" + e.char + "」的讀音？");
     singleStems.add("「" + e.char + "」在「" + e.word + "」一詞中怎麼讀？"); });
@@ -415,93 +446,97 @@ function generateInfiniteQuestion(lex, seenKeys, rng, bank) {
   const make = (cat, q, correct, ds, explain) => {
     const options = [correct, ...ds];
     for (let i = options.length - 1; i > 0; i--) { const j = pickIdx(i + 1); [options[i], options[j]] = [options[j], options[i]]; }
-    return { id: "gz-inf-" + key, key, cat, q, options, answer: options.indexOf(correct), explain };
+    return { id: "gz-inf-" + key, key, cat, q, options, answer: options.indexOf(correct), explain, level: descriptor[2] >= 0 ? "學測挑戰" : "學測中堅" };
   };
   // 從詞庫挑 3 個干擾項：值不重複、且通過 valid（避免另一個也成立的答案）
-  const distractors = (arr, valueFn, validFn) => {
-    const out = [], used = new Set();
-    for (let attempt = 0; attempt < 400 && out.length < 3; attempt++) {
-      const e = pick(arr), v = valueFn(e);
+  const sharedChars = (a, b) => [...new Set(String(a))].filter(c => String(b).includes(c) && !"的了是或與和之".includes(c)).length;
+  const distractors = (arr, valueFn, validFn, scoreFn) => {
+    const cand = [], used = new Set();
+    for (const e of arr) { const v = valueFn(e);
       if (!v || used.has(v) || !validFn(e, v)) continue;
-      used.add(v); out.push({ entry: e, value: v });
-    }
-    return out;
+      used.add(v); cand.push({ entry: e, value: v, score: (scoreFn ? scoreFn(e, v) : 0) + rng() * 0.9 }); }
+    cand.sort((a, b) => b.score - a.score);
+    return cand.slice(0, 3);
   };
+  const simText = (target) => (e, v) => sharedChars(v, target) * 3 - Math.abs(String(v).length - String(target).length);
+  const simReading = (target) => (e, v) => (v[0] === target[0] ? 4 : 0) + (v[1] && v[1] === target[1] ? 3 : 0) +
+    (v.slice(-1) === target.slice(-1) ? 1 : 0) - Math.abs(v.length - target.length);
   const wrongNote = (ds, noteFn) => "其他選項錯在哪：" + ds.map((d) => "「" + d.value + "」" + noteFn(d.entry)).join("；") + "，都對不上題目。";
   const t = descriptor[0], i = descriptor[1], j = descriptor[2];
   if (t === "bank") {
     const q = bank[i];
     const explain = q.explain;
-    return make("無限・" + q.cat, q.q, q.options[q.answer],
+    const made = make("無限・" + q.cat, q.q, q.options[q.answer],
       q.options.filter((_, x) => x !== q.answer), explain);
+    made.level = q.level || made.level; return made;
   }
   if (t === "reading") {
     const e = lex.reading[i];
-    const ds = distractors(lex.reading, (x) => x.reading, (x, v) => v !== e.reading);
-    return make("無限・形音義", pick([
-      "「" + e.word + "」的「" + e.char + "」讀音為何？",
-      "下列何者是「" + e.word + "」中「" + e.char + "」的讀音？",
-      "「" + e.char + "」在「" + e.word + "」一詞中怎麼讀？"]),
+    const ds = distractors(lex.reading, (x) => x.reading, (x, v) => v !== e.reading, simReading(e.reading));
+    return make("無限・形音義", infiniteSingleStem("reading", e),
       e.reading, ds.map((d) => d.value),
-      "答案是「" + e.reading + "」。\n這題在問：「" + e.word + "」裡的「" + e.char + "」怎麼讀。\n為什麼：" + e.explain + "\n" +
-      wrongNote(ds, (x) => "是「" + x.word + "」的「" + x.char + "」讀音"));
+      "答案是「" + e.reading + "」。\n這題在問：先看文句裡「" + e.word + "」是什麼意思，再判斷「" + e.char + "」怎麼讀。\n為什麼：" + e.explain + "\n" +
+      wrongNote(ds, (x) => "是「" + x.word + "」的「" + x.char + "」讀音，詞義不同不能套用"));
   }
   if (t === "idiom" || t === "idiomRev") {
     const e = lex.idiom[i];
-    if (t === "idiom") {
-      const ds = distractors(lex.idiom, (x) => x.meaning, (x, v) => v !== e.meaning);
-      return make("無限・成語", pick(["成語「" + e.idiom + "」的意思是？", "「" + e.idiom + "」用來形容什麼？"]),
-        e.meaning, ds.map((d) => d.value),
-        "答案是「" + e.meaning + "」。\n這題在問：成語「" + e.idiom + "」是什麼意思。\n為什麼：" + e.explain + "\n" +
-        wrongNote(ds, (x) => "是「" + x.idiom + "」的意思"));
-    }
-    const ds = distractors(lex.idiom, (x) => x.idiom, (x) => x.meaning !== e.meaning);
-    return make("無限・成語", pick(["下列哪個成語的意思是「" + e.meaning + "」？", "想表達「" + e.meaning + "」，該用哪個成語？"]),
+    const ds = distractors(lex.idiom, (x) => x.idiom,
+      (x) => x.idiom !== e.idiom && x.meaning !== e.meaning,
+      (x) => sharedChars(x.idiom, e.idiom) * 4 + sharedChars(x.meaning, e.meaning) * 2);
+    return make("無限・成語", infiniteSingleStem(t, e),
       e.idiom, ds.map((d) => d.value),
-      "答案是「" + e.idiom + "」。\n這題在問：哪個成語是「" + e.meaning + "」的意思。\n為什麼：" + e.explain + "\n" +
-      wrongNote(ds, (x) => "意思是「" + x.meaning + "」"));
+      "答案是「" + e.idiom + "」。\n這題在問：" + (t === "idiom" ? "看文句前後在說什麼，空格該填哪個成語。" : "哪個成語是「" + e.meaning + "」的意思，還要分清近義成語。") + "\n為什麼：" + e.explain + "\n" +
+      wrongNote(ds, (x) => "意思是「" + x.meaning + "」，和文句要表達的差一點"));
   }
   if (t === "classical" || t === "classicalRev") {
     const e = lex.classical[i];
     if (t === "classical") {
-      const ds = distractors(lex.classical, (x) => x.meaning, (x, v) => v !== e.meaning);
-      return make("無限・文言詞義", pick(["文言詞「" + e.word + "」常見的意思是？", "古文中「" + e.word + "」多半是什麼意思？"]),
+      const ds = distractors(lex.classical, (x) => x.meaning, (x, v) => v !== e.meaning, simText(e.meaning));
+      return make("無限・文言詞義", infiniteSingleStem("classical", e),
         e.meaning, ds.map((d) => d.value),
-        "答案是「" + e.meaning + "」。\n這題在問：古文裡的「" + e.word + "」，用現在的話怎麼說。\n為什麼：" + e.explain + "\n" +
-        wrongNote(ds, (x) => "是「" + x.word + "」的意思"));
+        "答案是「" + e.meaning + "」。\n這題在問：先把整句翻成白話，再看「" + e.word + "」在這句是什麼意思。\n為什麼：" + e.explain + "\n" +
+        wrongNote(ds, (x) => "是「" + x.word + "」的意思，套進這句讀不通"));
     }
-    const ds = distractors(lex.classical, (x) => x.word, (x) => x.meaning !== e.meaning);
-    return make("無限・文言詞義", pick(["下列哪個文言詞的意思是「" + e.meaning + "」？", "古文裡表示「" + e.meaning + "」的詞是哪個？"]),
+    const ds = distractors(lex.classical, (x) => x.word,
+      (x) => x.word !== e.word && x.meaning !== e.meaning,
+      (x) => sharedChars(x.word, e.word) * 4 + sharedChars(x.meaning, e.meaning) * 2);
+    return make("無限・文言詞義", infiniteSingleStem("classicalRev", e),
       e.word, ds.map((d) => d.value),
-      "答案是「" + e.word + "」。\n這題在問：古文裡哪個詞是「" + e.meaning + "」的意思。\n為什麼：" + e.explain + "\n" +
-      wrongNote(ds, (x) => "意思是「" + x.meaning + "」"));
+      "答案是「" + e.word + "」。\n這題在問：古文裡哪個詞是「" + e.meaning + "」，近義詞要分清。\n為什麼：" + e.explain + "\n" +
+      wrongNote(ds, (x) => "意思是「" + x.meaning + "」，意思接近但不是題目要的"));
   }
   if (t === "author" || t === "authorRev") {
     const e = lex.author[i];
-    if (t === "author") {
-      const ds = distractors(lex.author, (x) => x.author, (x, v) => v !== e.author);
-      return make("無限・作者作品", pick(["《" + e.work + "》的作者是誰？", "下列何者是《" + e.work + "》的作者？"]),
-        e.author, ds.map((d) => d.value),
-        "答案是「" + e.author + "」。\n這題在問：《" + e.work + "》是誰寫的。\n為什麼：" + e.explain + "\n" +
-        wrongNote(ds, (x) => "是《" + x.work + "》的作者"));
-    }
-    const ds = distractors(lex.author, (x) => x.work, (x) => x.author !== e.author);
-    return make("無限・作者作品", pick(["下列哪部作品是" + e.author + "所作？", e.author + "的作品是哪一部？"]),
-      e.work, ds.map((d) => d.value),
-      "答案是「" + e.work + "」。\n這題在問：" + e.author + "寫了哪一部作品。\n為什麼：" + e.explain + "\n" +
-      wrongNote(ds, (x) => "是" + x.author + "所作"));
+    const correct = e.author + "《" + e.work + "》";
+    const ds = distractors(lex.author, (x) => x.author + "《" + e.work + "》",
+      (x) => x.author !== e.author,
+      (x) => sharedChars(x.author, e.author) * 3 + sharedChars(x.work, e.work) * 2);
+    const ds2 = distractors(lex.author, (x) => e.author + "《" + x.work + "》",
+      (x) => x.work !== e.work && x.author !== e.author,
+      (x) => sharedChars(x.work, e.work) * 3);
+    const traps = [ds[0], ds2[0], ds[1] || ds2[1]].filter(Boolean);
+    return make("無限・作者作品", infiniteSingleStem(t, e) + (t === "author" ? "（提示：《" + e.work + "》）" : "（提示：" + e.author + "）"),
+      correct, traps.map((d) => d.value),
+      "答案是「" + correct + "」。\n這題在問：《" + e.work + "》是誰寫的，選項把作者和作品故意配錯，要分清。\n為什麼：" + e.explain + "\n" +
+      wrongNote(traps, () => "作者或作品有一邊配錯"));
   }
   // ---- 雙配對組合題：甲、乙兩邊都要對，組合數讓題池擴到數萬 ----
-  const pairDistractors = (arr, valueFn, validPair) => {
+  const pairDistractors = (arr, valueFn, validPair, correctA, correctB) => {
     const out = [], used = new Set();
-    for (let attempt = 0; attempt < 600 && out.length < 3; attempt++) {
-      const x = pick(arr), y = pick(arr);
-      if (x === y) continue;
+    const tryAdd = (x, y) => {
+      if (!x || !y || x === y) return;
       const v = valueFn(x) + "／" + valueFn(y);
-      if (used.has(v) || !validPair(x, y)) continue;
+      if (used.has(v) || !validPair(x, y)) return;
       used.add(v); out.push({ x, y, value: v });
+    };
+    // 半對半錯陷阱：一邊對、一邊錯，最像學測干擾項
+    if (correctA && correctB) {
+      for (let attempt = 0; attempt < 300 && out.length < 1; attempt++) tryAdd(correctA, pick(arr));
+      for (let attempt = 0; attempt < 300 && out.length < 2; attempt++) tryAdd(pick(arr), correctB);
+      tryAdd(correctB, correctA); // 甲乙互換
     }
-    return out;
+    for (let attempt = 0; attempt < 600 && out.length < 3; attempt++) tryAdd(pick(arr), pick(arr));
+    return out.slice(0, 3);
   };
   const pairWrong = (ds, noteFn) => "其他選項錯在哪：" +
     ds.map((d) => "「" + d.value + "」" + noteFn(d.x, d.y)).join("；") + "，至少一邊對不上。";
@@ -509,7 +544,7 @@ function generateInfiniteQuestion(lex, seenKeys, rng, bank) {
     const a = lex.idiom[i], b = lex.idiom[j];
     if (t === "idiomPair") {
       const ds = pairDistractors(lex.idiom, (x) => x.idiom,
-        (x, y) => !(x.meaning === a.meaning && y.meaning === b.meaning) && x.idiom + "／" + y.idiom !== a.idiom + "／" + b.idiom);
+        (x, y) => !(x.meaning === a.meaning && y.meaning === b.meaning) && x.idiom + "／" + y.idiom !== a.idiom + "／" + b.idiom, a, b);
       return make("無限・成語配對",
         "甲的意思是「" + a.meaning + "」；乙的意思是「" + b.meaning + "」。甲、乙依序是哪兩個成語？",
         a.idiom + "／" + b.idiom, ds.map((d) => d.value),
@@ -517,7 +552,7 @@ function generateInfiniteQuestion(lex, seenKeys, rng, bank) {
         "\n為什麼（甲）：" + a.explain + "\n為什麼（乙）：" + b.explain + "\n" + pairWrong(ds, (x, y) => "分別是「" + x.meaning + "」和「" + y.meaning + "」"));
     }
     const ds = pairDistractors(lex.idiom, (x) => x.meaning,
-      (x, y) => x.meaning + "／" + y.meaning !== a.meaning + "／" + b.meaning);
+      (x, y) => x.meaning + "／" + y.meaning !== a.meaning + "／" + b.meaning, a, b);
     return make("無限・成語配對",
       "成語甲「" + a.idiom + "」、乙「" + b.idiom + "」，甲、乙的意思依序是？",
       a.meaning + "／" + b.meaning, ds.map((d) => d.value),
@@ -528,7 +563,7 @@ function generateInfiniteQuestion(lex, seenKeys, rng, bank) {
     const a = lex.classical[i], b = lex.classical[j];
     if (t === "classicalPair") {
       const ds = pairDistractors(lex.classical, (x) => x.word,
-        (x, y) => !(x.meaning === a.meaning && y.meaning === b.meaning) && x.word + "／" + y.word !== a.word + "／" + b.word);
+        (x, y) => !(x.meaning === a.meaning && y.meaning === b.meaning) && x.word + "／" + y.word !== a.word + "／" + b.word, a, b);
       return make("無限・文言詞義配對",
         "甲的意思是「" + a.meaning + "」；乙的意思是「" + b.meaning + "」。甲、乙依序是哪兩個文言詞？",
         a.word + "／" + b.word, ds.map((d) => d.value),
@@ -536,7 +571,7 @@ function generateInfiniteQuestion(lex, seenKeys, rng, bank) {
         "\n為什麼（甲）：" + a.explain + "\n為什麼（乙）：" + b.explain + "\n" + pairWrong(ds, (x, y) => "分別是「" + x.meaning + "」和「" + y.meaning + "」"));
     }
     const ds = pairDistractors(lex.classical, (x) => x.meaning,
-      (x, y) => x.meaning + "／" + y.meaning !== a.meaning + "／" + b.meaning);
+      (x, y) => x.meaning + "／" + y.meaning !== a.meaning + "／" + b.meaning, a, b);
     return make("無限・文言詞義配對",
       "文言詞甲「" + a.word + "」、乙「" + b.word + "」，甲、乙的意思依序是？",
       a.meaning + "／" + b.meaning, ds.map((d) => d.value),
@@ -547,7 +582,7 @@ function generateInfiniteQuestion(lex, seenKeys, rng, bank) {
     const a = lex.author[i], b = lex.author[j];
     if (t === "authorPair") {
       const ds = pairDistractors(lex.author, (x) => x.author,
-        (x, y) => x.author + "／" + y.author !== a.author + "／" + b.author);
+        (x, y) => x.author + "／" + y.author !== a.author + "／" + b.author, a, b);
       return make("無限・作者作品配對",
         "甲《" + a.work + "》、乙《" + b.work + "》，甲、乙的作者依序是？",
         a.author + "／" + b.author, ds.map((d) => d.value),
@@ -555,7 +590,7 @@ function generateInfiniteQuestion(lex, seenKeys, rng, bank) {
         "\n為什麼（甲）：" + a.explain + "\n為什麼（乙）：" + b.explain + "\n" + pairWrong(ds, (x, y) => "是《" + x.work + "》和《" + y.work + "》的作者"));
     }
     const ds = pairDistractors(lex.author, (x) => x.work,
-      (x, y) => !(x.author === a.author && y.author === b.author) && x.work + "／" + y.work !== a.work + "／" + b.work);
+      (x, y) => !(x.author === a.author && y.author === b.author) && x.work + "／" + y.work !== a.work + "／" + b.work, a, b);
     return make("無限・作者作品配對",
       "甲是" + a.author + "、乙是" + b.author + "，甲、乙的作品依序是？",
       a.work + "／" + b.work, ds.map((d) => d.value),
@@ -565,7 +600,7 @@ function generateInfiniteQuestion(lex, seenKeys, rng, bank) {
   // readingPair
   const a = lex.reading[i], b = lex.reading[j];
   const ds = pairDistractors(lex.reading, (x) => x.reading,
-    (x, y) => x.reading + "／" + y.reading !== a.reading + "／" + b.reading);
+    (x, y) => x.reading + "／" + y.reading !== a.reading + "／" + b.reading, a, b);
   return make("無限・形音義配對",
     "甲「" + a.word + "」的「" + a.char + "」；乙「" + b.word + "」的「" + b.char + "」。甲、乙的讀音依序是？",
     a.reading + "／" + b.reading, ds.map((d) => d.value),

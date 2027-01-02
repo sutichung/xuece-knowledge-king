@@ -228,7 +228,7 @@ function fakeClock() {
   ok(!appSrcInf.includes("slice(-300)") && appSrcInf.includes("重置無限題池") &&
      appSrcInf.includes("recentSet"), "infinite seen persisted in full + explicit reset UI");
   const htmlSrc2 = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
-  ok(htmlSrc2.includes("btn-gz-infinite") && htmlSrc2.includes("無限刷題") && htmlSrc2.includes("74,075"),
+  ok(htmlSrc2.includes("btn-gz-infinite") && htmlSrc2.includes("無限刷題") && htmlSrc2.includes("74,081"),
     "infinite mode entry in UI");
 }
 // 不重複發牌：整科發完零重複、跨場次未練先發、重置避開上一題
@@ -668,6 +668,47 @@ console.log(`pass=${pass} fail=${fail}`);
     /^〈[^〉]+〉的作者是誰？$/.test(q[1]) || /^被稱為「[^」]+」的是誰？$/.test(q[1]) ||
     /^《[^》]+》的作者是誰？$/.test(q[1]));
   ok(tooEasy.length === 0, "exam level: no elementary direct author/nickname recall, got " + tooEasy.length);
+}
+
+// 難度守門：全部學測水準、無太簡單、正解分布、干擾合理性、無限生成語境化
+{
+  const LEVELS = ["學測基本", "學測中堅", "學測挑戰"];
+  const z = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8"));
+  ok(z.questions.length === 500 && z.questions.every(q => LEVELS.includes(q[5])),
+    "difficulty: zone 500 all labelled exam level");
+  const zdist = [0,0,0,0]; z.questions.forEach(q => zdist[q[3]]++);
+  ok(zdist.every(n => n >= 100 && n <= 150), "difficulty: zone answer distribution " + zdist.join("/"));
+  ok(z.questions.every(q => {
+    const ls = q[2].map(x => x.length);
+    return Math.max(...ls) / Math.max(1, Math.min(...ls)) <= 7 && q[2].every(x => x.trim().length > 0);
+  }), "difficulty: zone option length ratio sane, no absurd distractors");
+  const direct = z.questions.filter(q =>
+    /^〈[^〉]+〉的作者是誰？$/.test(q[1]) || /^《[^》]+》的作者是誰？$/.test(q[1]) ||
+    /^被稱為「[^」]+」的是誰？$/.test(q[1]) || /^成語「[^」]+」的意思是？$/.test(q[1]));
+  ok(direct.length === 0, "difficulty: no elementary direct recall stems, got " + direct.length);
+  const g = JSON.parse(fs.readFileSync(new URL("./src/guess-chinese.json", import.meta.url), "utf8"));
+  const gq = g.topics.flatMap(t => t.questions);
+  ok(gq.length === 36 && gq.every(q => LEVELS.includes(q.level)),
+    "difficulty: guess 36 all labelled exam level");
+  const theme = JSON.parse(fs.readFileSync(new URL("./src/new-chinese.json", import.meta.url), "utf8"));
+  ok(theme.length === 50 && theme.every(q => LEVELS.includes(q.level)),
+    "difficulty: theme new-chinese 50 labelled");
+  const appD = fs.readFileSync(new URL("./src/app.js", import.meta.url), "utf8");
+  ok(appD.includes("infiniteSingleStem") && appD.includes("空格填入哪個成語最恰當") &&
+     appD.includes("半對半錯陷阱") && appD.includes("作者與作品的配對"),
+    "difficulty: infinite templates contextual, half-correct pair traps");
+  const lex = JSON.parse(fs.readFileSync(new URL("./src/gz-infinite.json", import.meta.url), "utf8"));
+  const gzBank = z.questions.map((a, i) => ({ id: "gz-" + i, cat: a[0], q: a[1], options: a[2], answer: a[3], explain: a[4], level: a[5] }));
+  ok(M.infinitePoolSize(lex, gzBank) >= 74075,
+    "difficulty: infinite pool kept >=74075, got " + M.infinitePoolSize(lex, gzBank));
+  let seedD = 99; const rngD = () => { seedD = (seedD * 1103515245 + 12345) % 2147483648; return seedD / 2147483648; };
+  const seenD = new Set(); let levelOk = true;
+  for (let i = 0; i < 500; i++) {
+    const q = M.generateInfiniteQuestion(lex, seenD, rngD, gzBank);
+    if (!q || !LEVELS.includes(q.level)) levelOk = false;
+    if (q) seenD.add(q.key);
+  }
+  ok(levelOk, "difficulty: infinite generated questions carry exam level");
 }
 
 console.log("loader tests done pass=" + pass + " fail=" + fail);
