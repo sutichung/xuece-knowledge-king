@@ -594,5 +594,23 @@ console.log(`pass=${pass} fail=${fail}`);
   ok(svgI.startsWith("<svg") && svgI.includes("data:image/webp;base64,") && svgI.length < 40000, "icon.svg embedded webp, small");
   ok(appI.includes('toDataURL("image/png")') && appI.includes("apple-touch-icon"), "iOS apple-touch PNG runtime conversion");
 }
+
+// 專注版面：沉穩深色、無漸層/動畫/彩帶、答題大字大選項、答題時隱藏回主畫面鈕、國文專區入口最前
+{
+  const cssF = fs.readFileSync(new URL("./src/style.css", import.meta.url), "utf8");
+  const htmlF2 = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
+  ok(!cssF.includes("linear-gradient") && !cssF.includes("@keyframes") && cssF.includes("#confetti{display:none"),
+    "focus theme: no gradient/animation/confetti");
+  ok(cssF.includes("background:#17191e") && cssF.includes(".question{font-size:25px") &&
+     cssF.includes("line-height:1.8") && cssF.includes(".option{padding:20px 18px;min-height:66px;font-size:19px"),
+    "focus theme: calm bg, big question/options");
+  ok(cssF.includes("#screen-gz:has(#gz-quiz:not(.hidden)) #btn-gz-home") &&
+     cssF.includes("#screen-agent:has(#agent-quiz:not(.hidden)) #btn-agent-home"),
+    "focus: home buttons hidden while answering");
+  const homeF = htmlF2.slice(htmlF2.indexOf('id="screen-start"'), htmlF2.indexOf('id="screen-duel"'));
+  ok(homeF.indexOf("國文專區") < homeF.indexOf("線上連線對戰") && homeF.indexOf("國文專區") < homeF.indexOf("單人練習"),
+    "home: chinese zone entry first");
+  ok(htmlF2.includes('content="#17191e"'), "theme-color calm dark");
+}
 console.log("loader tests done pass=" + pass + " fail=" + fail);
 if (fail) process.exit(1);
