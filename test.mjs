@@ -228,7 +228,7 @@ function fakeClock() {
   ok(!appSrcInf.includes("slice(-300)") && appSrcInf.includes("重置無限題池") &&
      appSrcInf.includes("recentSet"), "infinite seen persisted in full + explicit reset UI");
   const htmlSrc2 = fs.readFileSync(new URL("./src/index.html", import.meta.url), "utf8");
-  ok(htmlSrc2.includes("btn-gz-infinite") && htmlSrc2.includes("無限刷題") && htmlSrc2.includes("74,081"),
+  ok(htmlSrc2.includes("btn-gz-infinite") && htmlSrc2.includes("無限刷題") && htmlSrc2.includes("75,491"),
     "infinite mode entry in UI");
 }
 // 不重複發牌：整科發完零重複、跨場次未練先發、重置避開上一題
@@ -709,6 +709,41 @@ console.log(`pass=${pass} fail=${fail}`);
     if (q) seenD.add(q.key);
   }
   ok(levelOk, "difficulty: infinite generated questions carry exam level");
+}
+
+// 範圍守門：題目不能超出大考中心116學測各科範圍（部定必修，不考數學B）
+{
+  const VALID_SCOPE = {
+    "國文": ["必修國文"], "英文": ["必修英文"],
+    "數學": ["10年級必修數學", "11年級必修數學A類"],
+    "社會": ["必修歷史", "必修地理", "必修公民與社會"],
+    "自然": ["必修物理", "必修化學", "必修生物", "必修地球科學", "探究與實作"]
+  };
+  ok(QUESTIONS.every(q => (VALID_SCOPE[q.subject] || []).includes(q.scope)),
+    "scope: theme 381 all in CEEC official scope");
+  const FORBIDDEN = /圓錐曲線|橢圓方程式|雙曲線|微積分|導函數|定積分|複數極式|自然對數|連續複利|球面經緯度|平面上的比例|勒沙特列|抗利尿激素|官能基|完全非彈性碰撞|動量守恆|江西詩派|竟陵派|花間派|桐城派方苞|白馬非馬|呂氏春秋|公文用語|訃聞|說文解字.*四庫|紀事本末體/;
+  const themeText = QUESTIONS.map(q => q.q + q.options[q.answer]).join("\n");
+  ok(!FORBIDDEN.test(themeText), "scope: theme no out-of-scope keywords");
+  const z = JSON.parse(fs.readFileSync(new URL("./src/chinese-zone.json", import.meta.url), "utf8"));
+  ok(z.questions.length === 500 && z.questions.every(q => q[6] === "必修國文"),
+    "scope: zone 500 all 必修國文");
+  ok(z.writing.length === 12 && z.writing.every(w => w[3] === "必修國文"),
+    "scope: writing 12 all 必修國文");
+  ok(!FORBIDDEN.test(z.questions.map(q => q[1] + q[2][q[3]]).join("\n")),
+    "scope: zone no out-of-scope keywords");
+  const g = JSON.parse(fs.readFileSync(new URL("./src/guess-chinese.json", import.meta.url), "utf8"));
+  const gq = g.topics.flatMap(x => x.questions);
+  ok(gq.length === 36 && gq.every(q => q.scope === "必修國文") && g.topics.every(x => x.scope === "必修國文"),
+    "scope: guess 36 all 必修國文");
+  const lex = JSON.parse(fs.readFileSync(new URL("./src/gz-infinite.json", import.meta.url), "utf8"));
+  const allLex = [...lex.reading, ...lex.idiom, ...lex.classical, ...lex.author];
+  ok(allLex.length === 600 && allLex.every(e => e.scope === "必修國文"),
+    "scope: infinite 600 all 必修國文");
+  const badWorks = ["西廂記","牡丹亭","長生殿","桃花扇","詩品","昭明文選","夢溪筆談","本草綱目","天工開物","說文解字","文心雕龍","世說新語","搜神記"];
+  ok(!lex.author.some(e => badWorks.includes(e.work)), "scope: infinite author no deep-water works");
+  const cov = fs.readFileSync(new URL("./COVERAGE.md", import.meta.url), "utf8");
+  ok(cov.includes("116") && cov.includes("ceec.edu.tw") && cov.includes("不考數學B") && cov.includes("範圍審計"),
+    "scope: COVERAGE official scope audit present");
 }
 
 console.log("loader tests done pass=" + pass + " fail=" + fail);

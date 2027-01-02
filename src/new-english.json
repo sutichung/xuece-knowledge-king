@@ -422,7 +422,7 @@
  {
   "answer": 0,
   "diff": "core",
-  "explain": "①萬聖節要糖口號是Trick or treat。②孩子挨家挨戶說不給糖就搗蛋，美國萬聖節習俗。③生日、聖誕快樂是其他節日、Good luck是祝福；節日文化題把節日與關鍵詞綁記最有效。",
+  "explain": "答案是「Trick or treat」。這題在問：從海報線索判斷孩子會說什麼。海報寫穿裝扮、敲門要糖、不給糖就搗蛋，trick是搗蛋、treat是糖果款待，合起來就是萬聖節口號。其他選項是生日、聖誕祝福和好運祝福，都扣不住要糖線索。記法：不給糖就搗蛋，Trick or treat。",
   "hf": false,
   "options": [
    "Trick or treat",
@@ -430,14 +430,14 @@
    "Merry Christmas",
    "Good luck"
   ],
-  "q": "On Halloween in the United States, children often go from house to house and say \"______\" to ask for candy.",
+  "q": "A poster for a school party reads: \"Wear a costume, knock on doors, and ask for candy. If no candy, we may play a trick!\" Children at the party will most likely say \"______\" at each door.",
   "scope": "必修英文",
   "unit": "生活情境與文化"
  },
  {
   "answer": 1,
   "diff": "hard",
-  "explain": "①英國靠左行駛是文化常識。②drive on the left side，與台灣靠右不同。③right是台灣與美國、middle與upper不合道路說法；記英國日本靠左、台灣美國靠右，出國過馬路先看方向。",
+  "explain": "答案是「left」。這題在問：從旅遊指南線索判斷英國開車靠哪邊。指南說過馬路先看右邊、車從相反方向來，台灣靠右，相反就是靠左。其他選項right是台灣習慣，middle和upper不是道路行駛說法。記法：英國日本靠左，台灣美國靠右。",
   "hf": false,
   "options": [
    "right",
@@ -445,7 +445,7 @@
    "middle",
    "upper"
   ],
-  "q": "In the United Kingdom, people drive on the ______ side of the road, which is different from Taiwan.",
+  "q": "A travel guide warns Taiwanese visitors in London: \"Look right first when crossing, because cars here come from the opposite direction. Drivers keep to the ______ side of the road.\"",
   "scope": "必修英文",
   "unit": "生活情境與文化"
  },
@@ -647,7 +647,7 @@
  {
   "answer": 1,
   "diff": "core",
-  "explain": "關鍵觀念是節日名稱就是線索：Thanksgiving 由 thanks 加 giving 組成，家人聚餐並感謝所擁有的一切，火雞是常見菜色。交換聖誕禮物是 Christmas，煙火是獨立紀念日，變裝要糖是萬聖節；文化題把節日與活動一一對應即可。",
+  "explain": "答案是「give thanks for what they have」。這題在問：從家人通訊線索判斷節日重點。線索是十一月、火雞、每人說一件感謝的事，所以重點是感謝所擁有的。其他選項是聖誕交換禮物、獨立紀念日煙火、萬聖節變裝要糖，都對不上感謝線索。記法：Thanksgiving就是thanks加giving，感謝與分享。",
   "hf": false,
   "options": [
    "exchange Christmas gifts",
@@ -655,7 +655,7 @@
    "watch fireworks for Independence Day",
    "wear costumes and ask for candy"
   ],
-  "q": "In the United States, Thanksgiving is a holiday when families often gather to ______ and share a big meal, often including turkey.",
+  "q": "A family newsletter says: \"This November, we will gather around the table, share turkey, and each say one thing we are grateful for this year.\" The holiday described is a time for families to ______.",
   "scope": "必修英文",
   "unit": "生活情境與文化"
  },

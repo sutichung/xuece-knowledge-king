@@ -108,24 +108,24 @@ if (!Array.isArray(gzData.questions) || gzData.questions.length < 500)
   throw new Error("chinese-zone questions <500");
 const gzSeen = new Set();
 const gzQuestions = gzData.questions.map((a, i) => {
-  const [cat, q, options, answer, explain, level] = a;
+  const [cat, q, options, answer, explain, level, scope] = a;
   if (!gzCats.includes(cat) || !q || !Array.isArray(options) || options.length !== 4 ||
       new Set(options).size !== 4 || !(answer >= 0 && answer < 4) || !explain ||
-      !["學測基本", "學測中堅", "學測挑戰"].includes(level))
+      !["學測基本", "學測中堅", "學測挑戰"].includes(level) || scope !== "必修國文")
     throw new Error("bad gz question " + i);
   if (gzSeen.has(q)) throw new Error("duplicate gz question " + q);
   gzSeen.add(q);
-  return { id: "gz-" + i, cat, q, options, answer, explain, level };
+  return { id: "gz-" + i, cat, q, options, answer, explain, level, scope };
 });
 for (const c of gzCats)
   if (!gzQuestions.some(q => q.cat === c)) throw new Error("gz cat empty " + c);
 if (!Array.isArray(gzData.writing) || gzData.writing.length < 12)
   throw new Error("chinese-zone writing <12");
-const gzWriting = gzData.writing.map(a => ({ kind: a[0], prompt: a[1], guide: a[2] }));
+const gzWriting = gzData.writing.map(a => { if (a[3] !== "必修國文") throw new Error("bad gz writing scope"); return { kind: a[0], prompt: a[1], guide: a[2], scope: a[3] }; });
 const gzLex = JSON.parse(fs.readFileSync("src/gz-infinite.json", "utf8"));
 for (const [k, min] of [["reading", 140], ["idiom", 179], ["classical", 145], ["author", 136]]) {
   if (!Array.isArray(gzLex[k]) || gzLex[k].length < min) throw new Error("gz-infinite " + k + " <" + min);
-  for (const e of gzLex[k]) if (!e.explain || Object.values(e).some(v => !v)) throw new Error("gz-infinite bad entry " + k + " " + JSON.stringify(e));
+  for (const e of gzLex[k]) if (!e.explain || e.scope !== "必修國文" || Object.values(e).some(v => !v)) throw new Error("gz-infinite bad entry " + k + " " + JSON.stringify(e));
 }
 const gzHash = crypto.createHash("sha256").update(JSON.stringify(gzData) + JSON.stringify(gzLex)).digest("hex").slice(0, 8);
 fs.writeFileSync("gz-chinese.js",
@@ -144,7 +144,7 @@ for (const t of guessData.topics) {
     throw new Error("bad guess topic " + t.title);
   for (const q of t.questions) {
     if (!q.q || !Array.isArray(q.options) || q.options.length !== 4 || new Set(q.options).size !== 4 ||
-        !(q.answer >= 0 && q.answer < 4) || !q.explain || q.explain.length < 20 || !["學測基本", "學測中堅", "學測挑戰"].includes(q.level))
+        !(q.answer >= 0 && q.answer < 4) || !q.explain || q.explain.length < 20 || q.scope !== "必修國文" || !["學測基本", "學測中堅", "學測挑戰"].includes(q.level))
       throw new Error("bad guess question " + q.q);
     if (guessSeen.has(q.q)) throw new Error("duplicate guess question " + q.q);
     guessSeen.add(q.q); guessQ++;
